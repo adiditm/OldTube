@@ -1,0 +1,409 @@
+package com.oldtube.app.ui.fragment;
+
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+
+import com.oldtube.app.R;
+import com.oldtube.app.auth.AuthPrefs;
+import com.oldtube.app.auth.YouTubeApiClient;
+import com.oldtube.app.db.OldTubeDbHelper;
+import com.oldtube.app.model.PlaylistModel;
+import com.oldtube.app.model.VideoItem;
+import com.oldtube.app.ui.PlayerActivity;
+import com.oldtube.app.ui.PlaylistPickerDialog;
+import com.oldtube.app.ui.adapter.PlaylistAdapter;
+import com.oldtube.app.ui.adapter.VideoAdapter;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Displays Google YouTube playlists (when logged in) + Local playlists,
+ * and allows opening a playlist to Play All or manage items.
+ */
+public class PlaylistsFragment extends Fragment {
+
+    private View listModeContainer;
+    private View detailModeContainer;
+
+    private Button btnCreatePlaylist;
+    private TextView tvLoginBanner;
+    private SwipeRefreshLayout swipePlaylists;
+    private RecyclerView rvPlaylists;
+
+    private Button btnBackPlaylists;
+    private Button btnPlayAll;
+    private TextView tvDetailTitle;
+    private RecyclerView rvPlaylistVideos;
+    private ProgressBar progressPlaylists;
+    private TextView tvPlaylistEmpty;
+
+    private PlaylistAdapter playlistAdapter;
+    private VideoAdapter videoAdapter;
+    private OldTubeDbHelper dbHelper;
+    private AuthPrefs authPrefs;
+
+    private PlaylistModel openedPlaylist;
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_playlists, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        dbHelper = OldTubeDbHelper.getInstance(requireContext());
+        authPrefs = new AuthPrefs(requireContext());
+
+        listModeContainer = view.findViewById(R.id.ll_playlists_list_mode);
+        detailModeContainer = view.findViewById(R.id.ll_playlist_detail_mode);
+
+        btnCreatePlaylist = view.findViewById(R.id.btn_create_playlist);
+        tvLoginBanner = view.findViewById(R.id.tv_playlist_login_banner);
+        swipePlaylists = view.findViewById(R.id.swipe_playlists);
+        rvPlaylists = view.findViewById(R.id.rv_playlists);
+
+        btnBackPlaylists = view.findViewById(R.id.btn_back_playlists);
+        btnPlayAll = view.findViewById(R.id.btn_play_all);
+        tvDetailTitle = view.findViewById(R.id.tv_playlist_detail_title);
+        rvPlaylistVideos = view.findViewById(R.id.rv_playlist_videos);
+        progressPlaylists = view.findViewById(R.id.progress_playlists);
+        tvPlaylistEmpty = view.findViewById(R.id.tv_playlist_empty);
+
+        rvPlaylists.setLayoutManager(new LinearLayoutManager(requireContext()));
+        playlistAdapter = new PlaylistAdapter(new PlaylistAdapter.Listener() {
+            @Override
+            public void onPlaylistClick(PlaylistModel playlist) {
+                openPlaylist(playlist);
+            }
+
+            @Override
+            public void onPlaylistDeleteClick(final PlaylistModel playlist) {
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Hapus Playlist?")
+                        .setMessage("Hapus playlist lokal \"" + playlist.title + "\"?")
+                        .setPositiveButton("Hapus", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                dbHelper.deleteLocalPlaylist(Long.parseLong(playlist.id));
+                                loadPlaylists();
+                            }
+                        })
+                        .setNegativeButton("Batal", null)
+                        .show();
+            }
+        });
+        rvPlaylists.setAdapter(playlistAdapter);
+
+        int cols = getResources().getInteger(R.integer.video_grid_columns);
+        rvPlaylistVideos.setLayoutManager(new GridLayoutManager(requireContext(), cols));
+        videoAdapter = new VideoAdapter(new VideoAdapter.Listener() {
+            @Override
+            public void onVideoClick(VideoItem item, int position) {
+                ArrayList<VideoItem> queue = videoAdapter.getItemsCopy();
+                PlayerActivity.startQueue(requireContext(), queue, position);
+            }
+
+            @Override
+            public void onVideoMoreClick(final VideoItem item, int position) {
+                showPlaylistItemActions(item);
+            }
+        });
+        rvPlaylistVideos.setAdapter(videoAdapter);
+
+        btnCreatePlaylist.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showCreatePlaylistDialog();
+            }
+        });
+
+        swipePlaylists.setOnRefreshListener(new SwipeRefreshLayout.OnRefreshListener() {
+            @Override
+            public void onRefresh() {
+                loadPlaylists();
+            }
+        });
+
+        btnBackPlaylists.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openedPlaylist = null;
+                detailModeContainer.setVisibility(View.GONE);
+                listModeContainer.setVisibility(View.VISIBLE);
+                loadPlaylists();
+            }
+        });
+
+        btnPlayAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ArrayList<VideoItem> queue = videoAdapter.getItemsCopy();
+                if (!queue.isEmpty()) {
+                    PlayerActivity.startQueue(requireContext(), queue, 0);
+                }
+            }
+        });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (openedPlaylist != null) {
+            openPlaylist(openedPlaylist);
+        } else {
+            loadPlaylists();
+        }
+    }
+
+    public void reload() {
+        if (!isAdded()) return;
+        if (openedPlaylist == null) {
+            loadPlaylists();
+        }
+    }
+
+    private void loadPlaylists() {
+        tvLoginBanner.setVisibility(authPrefs.isLoggedIn() ? View.GONE : View.VISIBLE);
+        if (!swipePlaylists.isRefreshing()) {
+            progressPlaylists.setVisibility(View.VISIBLE);
+        }
+
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final List<PlaylistModel> combined = new ArrayList<>();
+                String errorMsg = null;
+
+                if (authPrefs.isLoggedIn()) {
+                    try {
+                        combined.addAll(new YouTubeApiClient(requireContext()).getMyPlaylists());
+                    } catch (Exception e) {
+                        errorMsg = e.getMessage();
+                    }
+                }
+                combined.addAll(dbHelper.getLocalPlaylists());
+
+                final String finalErr = errorMsg;
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!isAdded()) return;
+                        progressPlaylists.setVisibility(View.GONE);
+                        swipePlaylists.setRefreshing(false);
+                        playlistAdapter.setItems(combined);
+                        if (finalErr != null) {
+                            Toast.makeText(requireContext(),
+                                    "Playlist Google gagal dimuat: " + finalErr, Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void openPlaylist(final PlaylistModel playlist) {
+        openedPlaylist = playlist;
+        listModeContainer.setVisibility(View.GONE);
+        detailModeContainer.setVisibility(View.VISIBLE);
+        tvDetailTitle.setText(playlist.title);
+        tvPlaylistEmpty.setVisibility(View.GONE);
+        progressPlaylists.setVisibility(View.VISIBLE);
+
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final List<VideoItem> videos;
+                    if (playlist.isGooglePlaylist) {
+                        videos = new YouTubeApiClient(requireContext()).getPlaylistVideos(playlist.id);
+                    } else {
+                        videos = dbHelper.getLocalPlaylistVideos(Long.parseLong(playlist.id));
+                    }
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isAdded()) return;
+                            progressPlaylists.setVisibility(View.GONE);
+                            videoAdapter.setItems(videos);
+                            btnPlayAll.setEnabled(!videos.isEmpty());
+                            tvPlaylistEmpty.setVisibility(videos.isEmpty() ? View.VISIBLE : View.GONE);
+                        }
+                    });
+                } catch (final Exception e) {
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isAdded()) return;
+                            progressPlaylists.setVisibility(View.GONE);
+                            Toast.makeText(requireContext(),
+                                    "Gagal membuka playlist: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    private void showPlaylistItemActions(final VideoItem item) {
+        final boolean canRemove = openedPlaylist != null &&
+                (!openedPlaylist.isGooglePlaylist || (item.remotePlaylistItemId != null && !item.remotePlaylistItemId.isEmpty()));
+        List<String> opts = new ArrayList<>();
+        opts.add("Putar Video");
+        opts.add("Simpan ke Playlist Lain");
+        if (canRemove) {
+            opts.add("Hapus dari Playlist Ini");
+        }
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle(item.title)
+                .setItems(opts.toArray(new CharSequence[0]), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (which == 0) {
+                            PlayerActivity.start(requireContext(), item);
+                        } else if (which == 1) {
+                            PlaylistPickerDialog.show(requireContext(), item);
+                        } else if (which == 2 && openedPlaylist != null) {
+                            removeVideoFromOpenedPlaylist(item);
+                        }
+                    }
+                })
+                .show();
+    }
+
+    private void removeVideoFromOpenedPlaylist(final VideoItem item) {
+        if (openedPlaylist == null) return;
+        if (!openedPlaylist.isGooglePlaylist) {
+            dbHelper.removeVideoFromLocalPlaylist(Long.parseLong(openedPlaylist.id), item.videoId);
+            openPlaylist(openedPlaylist);
+            return;
+        }
+        progressPlaylists.setVisibility(View.VISIBLE);
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    new YouTubeApiClient(requireContext()).removeVideoFromPlaylist(item.remotePlaylistItemId);
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isAdded()) return;
+                            Toast.makeText(requireContext(), "Dihapus dari playlist", Toast.LENGTH_SHORT).show();
+                            openPlaylist(openedPlaylist);
+                        }
+                    });
+                } catch (final Exception e) {
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isAdded()) return;
+                            progressPlaylists.setVisibility(View.GONE);
+                            Toast.makeText(requireContext(), "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    private void showCreatePlaylistDialog() {
+        final EditText input = new EditText(requireContext());
+        input.setHint("Nama playlist baru");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+
+        LinearLayout wrap = new LinearLayout(requireContext());
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        wrap.setPadding(pad, pad / 2, pad, 0);
+        wrap.addView(input, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
+                .setTitle("Buat Playlist Baru")
+                .setView(wrap)
+                .setPositiveButton("Simpan Lokal", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String title = input.getText().toString().trim();
+                        if (!title.isEmpty()) {
+                            dbHelper.createLocalPlaylist(title, "");
+                            loadPlaylists();
+                        }
+                    }
+                })
+                .setNegativeButton("Batal", null);
+
+        if (authPrefs.isLoggedIn()) {
+            builder.setNeutralButton("Simpan ke YouTube Google", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    final String title = input.getText().toString().trim();
+                    if (title.isEmpty()) return;
+                    progressPlaylists.setVisibility(View.VISIBLE);
+                    executor.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                new YouTubeApiClient(requireContext()).createPlaylist(title, "");
+                                mainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (!isAdded()) return;
+                                        Toast.makeText(requireContext(), "Playlist YouTube dibuat!", Toast.LENGTH_SHORT).show();
+                                        loadPlaylists();
+                                    }
+                                });
+                            } catch (final Exception e) {
+                                mainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (!isAdded()) return;
+                                        progressPlaylists.setVisibility(View.GONE);
+                                        Toast.makeText(requireContext(), "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        builder.show();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        executor.shutdownNow();
+    }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OldTube</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_spotify">Spotify</string>
+    <string name="nav_playlists">Playlist</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_account">Akun</string>
+</resources>

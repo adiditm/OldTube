@@ -1,0 +1,80 @@
+package com.oldtube.app.net;
+
+import org.schabi.newpipe.extractor.downloader.Downloader;
+import org.schabi.newpipe.extractor.downloader.Request;
+import org.schabi.newpipe.extractor.downloader.Response;
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+
+import okhttp3.OkHttpClient;
+import okhttp3.RequestBody;
+import okhttp3.ResponseBody;
+
+/**
+ * NewPipeExtractor Downloader backed by OkHttp 3.12 + Conscrypt for Android 4.4.
+ */
+public class OkHttpDownloader extends Downloader {
+
+    public static final String USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0";
+
+    private final OkHttpClient client;
+
+    public OkHttpDownloader(OkHttpClient client) {
+        this.client = client;
+    }
+
+    @Override
+    public Response execute(Request request) throws IOException, ReCaptchaException {
+        final String httpMethod = request.httpMethod();
+        final String url = request.url();
+        final Map<String, List<String>> headers = request.headers();
+        final byte[] dataToSend = request.dataToSend();
+
+        RequestBody requestBody = null;
+        if (dataToSend != null) {
+            requestBody = RequestBody.create(null, dataToSend);
+        } else if ("POST".equalsIgnoreCase(httpMethod) || "PUT".equalsIgnoreCase(httpMethod)) {
+            requestBody = RequestBody.create(null, new byte[0]);
+        }
+
+        okhttp3.Request.Builder requestBuilder = new okhttp3.Request.Builder()
+                .method(httpMethod, requestBody)
+                .url(url)
+                .addHeader("User-Agent", USER_AGENT);
+
+        for (Map.Entry<String, List<String>> pair : headers.entrySet()) {
+            String headerName = pair.getKey();
+            List<String> headerValues = pair.getValue();
+            if (headerValues.size() > 1) {
+                requestBuilder.removeHeader(headerName);
+                for (String value : headerValues) {
+                    requestBuilder.addHeader(headerName, value);
+                }
+            } else if (headerValues.size() == 1) {
+                requestBuilder.header(headerName, headerValues.get(0));
+            }
+        }
+
+        try (okhttp3.Response response = client.newCall(requestBuilder.build()).execute()) {
+            if (response.code() == 429) {
+                throw new ReCaptchaException("reCaptcha Challenge requested", url);
+            }
+
+            ResponseBody body = response.body();
+            String responseBodyToReturn = body != null ? body.string() : null;
+            String latestUrl = response.request().url().toString();
+
+            return new Response(
+                    response.code(),
+                    response.message(),
+                    response.headers().toMultimap(),
+                    responseBodyToReturn,
+                    latestUrl
+            );
+        }
+    }
+}

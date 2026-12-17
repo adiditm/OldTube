@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_primary">#0F0F0F</color>
+    <color name="bg_surface">#1C1C1E</color>
+    <color name="bg_surface_alt">#28282A</color>
+    <color name="accent_red">#E52D27</color>
+    <color name="accent_red_dark">#B31217</color>
+    <color name="accent_spotify">#1DB954</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#B0B0B0</color>
+    <color name="divider">#2E2E30</color>
+    <color name="badge_bg">#CC000000</color>
+</resources>
