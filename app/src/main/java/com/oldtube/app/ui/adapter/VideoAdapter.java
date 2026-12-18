@@ -89,9 +89,15 @@ public class VideoAdapter extends RecyclerView.Adapter<VideoAdapter.VH> {
             if (meta.length() > 0) meta.append(" • ");
             meta.append(FormatUtils.formatViewCount(item.viewCount));
         }
+        String uploadRel = FormatUtils.formatUploadDateCompact(item.uploadDate);
+        if (!uploadRel.isEmpty()) {
+            if (meta.length() > 0) meta.append(" • ");
+            meta.append(uploadRel);
+        }
         if (showResumeBadge && item.lastPositionMs > 5_000L) {
             if (meta.length() > 0) meta.append(" • ");
-            meta.append("Lanjut ").append(FormatUtils.formatTimeMs(item.lastPositionMs));
+            meta.append(h.itemView.getContext().getString(
+                    R.string.resume_prefix, FormatUtils.formatTimeMs(item.lastPositionMs)));
         }
         h.tvMeta.setText(meta.toString());
 

@@ -2,6 +2,8 @@ package com.oldtube.app.auth;
 
 import android.content.Context;
 
+import com.oldtube.app.OldTubeApp;
+import com.oldtube.app.R;
 import com.oldtube.app.model.PlaylistModel;
 import com.oldtube.app.model.VideoItem;
 import com.oldtube.app.net.NetworkClient;
@@ -12,7 +14,11 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -28,6 +34,8 @@ public class YouTubeApiClient {
 
     private static final String BASE_URL = "https://www.googleapis.com/youtube/v3";
     private static final MediaType JSON_TYPE = MediaType.parse("application/json; charset=utf-8");
+    private static final Pattern ISO_DURATION_PATTERN =
+            Pattern.compile("PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?");
 
     private final GoogleAuthManager authManager;
     private final OkHttpClient client;
@@ -40,7 +48,7 @@ public class YouTubeApiClient {
     private String requireToken() throws IOException {
         String token = authManager.getValidAccessToken();
         if (token.isEmpty()) {
-            throw new IOException("Belum login Google atau sesi berakhir.");
+            throw new IOException(OldTubeApp.str(R.string.error_google_not_logged_in));
         }
         return token;
     }
@@ -73,8 +81,8 @@ public class YouTubeApiClient {
                             if (!likesId.isEmpty()) {
                                 result.add(new PlaylistModel(
                                         likesId,
-                                        "Video yang Disukai",
-                                        "Playlist otomatis akun Google Anda",
+                                        OldTubeApp.str(R.string.liked_videos_playlist),
+                                        OldTubeApp.str(R.string.liked_videos_desc),
                                         "",
                                         -1,
                                         true
@@ -173,6 +181,12 @@ public class YouTubeApiClient {
 
                     VideoItem v = new VideoItem(videoId, title, channel, thumb, 0);
                     v.remotePlaylistItemId = obj.optString("id", "");
+                    JSONObject cd = obj.optJSONObject("contentDetails");
+                    String pubAt = cd != null ? cd.optString("videoPublishedAt", "") : "";
+                    if (pubAt.isEmpty()) {
+                        pubAt = snippet.optString("publishedAt", "");
+                    }
+                    v.uploadDate = pubAt;
                     videos.add(v);
                 }
             }
@@ -202,7 +216,7 @@ public class YouTubeApiClient {
         try (Response resp = client.newCall(req).execute()) {
             String raw = resp.body() != null ? resp.body().string() : "{}";
             if (!resp.isSuccessful()) {
-                throw new IOException("Gagal membuat playlist: " + extractApiError(raw));
+                throw new IOException(OldTubeApp.str(R.string.error_yt_create_playlist, extractApiError(raw)));
             }
             JSONObject obj = new JSONObject(raw);
             return new PlaylistModel(obj.getString("id"), title, description, "", 0, true);
@@ -231,7 +245,7 @@ public class YouTubeApiClient {
         try (Response resp = client.newCall(req).execute()) {
             String raw = resp.body() != null ? resp.body().string() : "{}";
             if (!resp.isSuccessful()) {
-                throw new IOException("Gagal menambah ke playlist: " + extractApiError(raw));
+                throw new IOException(OldTubeApp.str(R.string.error_yt_add_playlist, extractApiError(raw)));
             }
         }
     }
@@ -249,9 +263,205 @@ public class YouTubeApiClient {
         try (Response resp = client.newCall(req).execute()) {
             if (!resp.isSuccessful()) {
                 String raw = resp.body() != null ? resp.body().string() : "{}";
-                throw new IOException("Gagal menghapus item: " + extractApiError(raw));
+                throw new IOException(OldTubeApp.str(R.string.error_yt_remove_playlist, extractApiError(raw)));
             }
         }
+    }
+
+    public List<VideoItem> getSubscriptionFeed(int maxChannels, int videosPerChannel) throws Exception {
+        String token = requireToken();
+
+        // 1. Fetch user's subscribed channel IDs (1 quota unit)
+        HttpUrl subUrl = HttpUrl.parse(BASE_URL + "/subscriptions").newBuilder()
+                .addQueryParameter("part", "snippet")
+                .addQueryParameter("mine", "true")
+                .addQueryParameter("maxResults", "25")
+                .addQueryParameter("order", "relevance")
+                .build();
+
+        List<String> channelIds = new ArrayList<>();
+        Request subReq = new Request.Builder()
+                .url(subUrl)
+                .addHeader("Authorization", "Bearer " + token)
+                .get()
+                .build();
+
+        try (Response resp = client.newCall(subReq).execute()) {
+            String raw = resp.body() != null ? resp.body().string() : "{}";
+            if (!resp.isSuccessful()) {
+                throw new IOException("Subscriptions error (" + resp.code() + "): " + extractApiError(raw));
+            }
+            JSONArray items = new JSONObject(raw).optJSONArray("items");
+            if (items != null) {
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject snip = items.getJSONObject(i).optJSONObject("snippet");
+                    if (snip == null) continue;
+                    JSONObject resId = snip.optJSONObject("resourceId");
+                    if (resId != null) {
+                        String cid = resId.optString("channelId", "");
+                        if (!cid.isEmpty()) channelIds.add(cid);
+                    }
+                }
+            }
+        }
+
+        if (channelIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        // 2. Batch-resolve each channel's "uploads" playlist ID (1 quota unit total)
+        StringBuilder joinedIds = new StringBuilder();
+        for (int i = 0; i < channelIds.size(); i++) {
+            if (i > 0) joinedIds.append(",");
+            joinedIds.append(channelIds.get(i));
+        }
+        HttpUrl chUrl = HttpUrl.parse(BASE_URL + "/channels").newBuilder()
+                .addQueryParameter("part", "contentDetails")
+                .addQueryParameter("id", joinedIds.toString())
+                .addQueryParameter("maxResults", "25")
+                .build();
+
+        List<String> uploadPlaylistIds = new ArrayList<>();
+        Request chReq = new Request.Builder()
+                .url(chUrl)
+                .addHeader("Authorization", "Bearer " + token)
+                .get()
+                .build();
+
+        try (Response resp = client.newCall(chReq).execute()) {
+            if (resp.isSuccessful() && resp.body() != null) {
+                JSONArray items = new JSONObject(resp.body().string()).optJSONArray("items");
+                if (items != null) {
+                    for (int i = 0; i < items.length(); i++) {
+                        JSONObject cd = items.getJSONObject(i).optJSONObject("contentDetails");
+                        if (cd == null) continue;
+                        JSONObject rel = cd.optJSONObject("relatedPlaylists");
+                        if (rel != null) {
+                            String upId = rel.optString("uploads", "");
+                            if (!upId.isEmpty()) uploadPlaylistIds.add(upId);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Fetch latest uploads from top subscribed channels (~1 quota unit per channel)
+        int limit = Math.min(maxChannels, uploadPlaylistIds.size());
+        List<VideoItem> feed = new ArrayList<>();
+        for (int i = 0; i < limit; i++) {
+            String upId = uploadPlaylistIds.get(i);
+            try {
+                HttpUrl plUrl = HttpUrl.parse(BASE_URL + "/playlistItems").newBuilder()
+                        .addQueryParameter("part", "snippet,contentDetails")
+                        .addQueryParameter("playlistId", upId)
+                        .addQueryParameter("maxResults", String.valueOf(videosPerChannel))
+                        .build();
+                Request plReq = new Request.Builder()
+                        .url(plUrl)
+                        .addHeader("Authorization", "Bearer " + token)
+                        .get()
+                        .build();
+                try (Response resp = client.newCall(plReq).execute()) {
+                    if (!resp.isSuccessful() || resp.body() == null) continue;
+                    JSONArray items = new JSONObject(resp.body().string()).optJSONArray("items");
+                    if (items == null) continue;
+                    for (int j = 0; j < items.length(); j++) {
+                        JSONObject obj = items.getJSONObject(j);
+                        JSONObject snip = obj.optJSONObject("snippet");
+                        if (snip == null) continue;
+                        JSONObject resId = snip.optJSONObject("resourceId");
+                        String videoId = resId != null ? resId.optString("videoId", "") : "";
+                        if (videoId.isEmpty()) continue;
+
+                        String title = snip.optString("title", "Video");
+                        String channel = snip.optString("channelTitle", "");
+                        String thumb = extractBestThumb(snip.optJSONObject("thumbnails"));
+                        if (thumb.isEmpty()) thumb = FormatUtils.defaultThumbnail(videoId);
+
+                        VideoItem v = new VideoItem(videoId, title, channel, thumb, 0);
+                        v.uploadDate = snip.optString("publishedAt", "");
+                        feed.add(v);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        // Sort newest publishedAt first
+        Collections.sort(feed, new Comparator<VideoItem>() {
+            @Override
+            public int compare(VideoItem a, VideoItem b) {
+                String da = a.uploadDate != null ? a.uploadDate : "";
+                String db = b.uploadDate != null ? b.uploadDate : "";
+                return db.compareTo(da);
+            }
+        });
+        return feed;
+    }
+
+    public List<VideoItem> getLikedVideos(int maxResults) throws Exception {
+        String token = requireToken();
+        List<VideoItem> videos = new ArrayList<>();
+        HttpUrl url = HttpUrl.parse(BASE_URL + "/videos").newBuilder()
+                .addQueryParameter("part", "snippet,contentDetails,statistics")
+                .addQueryParameter("myRating", "like")
+                .addQueryParameter("maxResults", String.valueOf(maxResults))
+                .build();
+
+        Request req = new Request.Builder()
+                .url(url)
+                .addHeader("Authorization", "Bearer " + token)
+                .get()
+                .build();
+
+        try (Response resp = client.newCall(req).execute()) {
+            if (!resp.isSuccessful() || resp.body() == null) {
+                return videos;
+            }
+            JSONArray items = new JSONObject(resp.body().string()).optJSONArray("items");
+            if (items != null) {
+                for (int i = 0; i < items.length(); i++) {
+                    JSONObject obj = items.getJSONObject(i);
+                    String videoId = obj.optString("id", "");
+                    if (videoId.isEmpty()) continue;
+                    JSONObject snip = obj.optJSONObject("snippet");
+                    if (snip == null) continue;
+                    String title = snip.optString("title", "Video");
+                    String channel = snip.optString("channelTitle", "");
+                    String thumb = extractBestThumb(snip.optJSONObject("thumbnails"));
+                    if (thumb.isEmpty()) thumb = FormatUtils.defaultThumbnail(videoId);
+
+                    long dur = 0;
+                    JSONObject cd = obj.optJSONObject("contentDetails");
+                    if (cd != null) dur = parseIsoDuration(cd.optString("duration", ""));
+
+                    long views = -1;
+                    JSONObject stats = obj.optJSONObject("statistics");
+                    if (stats != null && stats.has("viewCount")) {
+                        try {
+                            views = Long.parseLong(stats.getString("viewCount"));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+
+                    VideoItem v = new VideoItem(videoId, title, channel, thumb, dur);
+                    v.viewCount = views;
+                    v.uploadDate = snip.optString("publishedAt", "");
+                    videos.add(v);
+                }
+            }
+        }
+        return videos;
+    }
+
+    private static long parseIsoDuration(String iso) {
+        if (iso == null || iso.isEmpty()) return 0;
+        Matcher m = ISO_DURATION_PATTERN.matcher(iso);
+        if (!m.matches()) return 0;
+        long h = m.group(1) != null ? Long.parseLong(m.group(1)) : 0;
+        long min = m.group(2) != null ? Long.parseLong(m.group(2)) : 0;
+        long s = m.group(3) != null ? Long.parseLong(m.group(3)) : 0;
+        return h * 3600 + min * 60 + s;
     }
 
     private static String extractBestThumb(JSONObject thumbs) {

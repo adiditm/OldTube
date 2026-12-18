@@ -19,7 +19,7 @@
             android:id="@+id/iv_playlist_thumb"
             android:layout_width="96dp"
             android:layout_height="56dp"
-            android:contentDescription="Thumbnail Playlist"
+            android:contentDescription="@string/cd_playlist_thumb"
             android:scaleType="centerCrop" />
 
         <LinearLayout
@@ -53,7 +53,7 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Hapus Playlist"
+            android:contentDescription="@string/cd_delete_playlist"
             app:srcCompat="@drawable/ic_delete" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

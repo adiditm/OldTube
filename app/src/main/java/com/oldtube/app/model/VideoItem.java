@@ -19,6 +19,8 @@ public class VideoItem implements Serializable {
     public String searchQueryFallback;  // Used by Spotify bridge to resolve audio stream on play
     public boolean preferAudioOnly;     // Starts player in Audio-Only mode with cover art
     public String directAudioUrl;       // Direct audio URL (e.g. Spotify 30s MP3 preview)
+    public boolean isSpotifySource;     // True when launched from Spotify tab/playlist
+    public String spotifyUri;           // spotify:track:... URI for adding to Spotify playlists
 
     public VideoItem() {}
 

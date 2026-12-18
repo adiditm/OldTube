@@ -21,7 +21,7 @@
                 android:id="@+id/iv_thumb"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="Thumbnail Video"
+                android:contentDescription="@string/cd_video_thumbnail"
                 android:scaleType="centerCrop" />
 
             <TextView
@@ -35,7 +35,7 @@
                 android:paddingTop="2dp"
                 android:paddingRight="6dp"
                 android:paddingBottom="2dp"
-                android:text="0:00"
+                android:text="@string/placeholder_duration"
                 android:textColor="@color/text_primary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -70,7 +70,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:ellipsize="end"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -80,7 +80,7 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Opsi Video"
+                android:contentDescription="@string/cd_video_options"
                 app:srcCompat="@drawable/ic_more" />
         </LinearLayout>
     </LinearLayout>

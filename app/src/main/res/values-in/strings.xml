@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OldTube</string>
+    <string name="symbol_play">▶</string>
+    <string name="placeholder_code">----</string>
+    <string name="placeholder_duration">0:00</string>
+    <string name="speed_default">1.0x</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_spotify">Spotify</string>
+    <string name="nav_playlists">YouTube Playlist</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_account">Akun</string>
+
+    <!-- Common -->
+    <string name="action_sign_in">Masuk</string>
+    <string name="action_logout">Keluar</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_import">Impor</string>
+    <string name="action_ok">OK</string>
+    <string name="action_understood">Mengerti</string>
+    <string name="action_connect">Hubungkan</string>
+    <string name="action_load_more">Muat Lebih Banyak</string>
+    <string name="loading_dots">Memuat...</string>
+    <string name="error_prefix">Error: %1$s</string>
+    <string name="failed_prefix">Gagal: %1$s</string>
+
+    <!-- MainActivity -->
+    <string name="account_google_active">Google Aktif</string>
+
+    <!-- Home & Search -->
+    <string name="hint_search_youtube">Cari video di YouTube...</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_search">Cari</string>
+    <string name="feed_for_you">Untuk Anda</string>
+    <string name="feed_subscriptions">Langganan</string>
+    <string name="feed_popular">Populer</string>
+    <string name="section_recommended_for_you">Rekomendasi Untuk Anda</string>
+    <string name="section_for_you_signed_in">Untuk Anda (Langganan &amp; Preferensi)</string>
+    <string name="section_for_you_guest">Untuk Anda (Riwayat &amp; Populer)</string>
+    <string name="section_subscriptions">Upload Terbaru Channel Langganan</string>
+    <string name="section_popular_now">Populer Saat Ini</string>
+    <string name="section_search_results">Hasil Pencarian: %1$s</string>
+    <string name="empty_for_you">Belum ada rekomendasi. Coba cari video di atas.</string>
+    <string name="empty_subscriptions_login">Login akun Google di tab Akun untuk menampilkan feed channel langganan Anda.</string>
+    <string name="empty_subscriptions_none">Akun Google Anda belum men-subscribe channel YouTube.</string>
+    <string name="error_load_subscriptions">Gagal memuat langganan: %1$s</string>
+    <string name="empty_popular">Belum ada video populer. Coba ketik kata kunci pencarian di atas.</string>
+    <string name="error_load_home">Gagal memuat beranda: %1$s\nGunakan pencarian di atas.</string>
+    <string name="empty_search_results">Tidak ada hasil untuk "%1$s".</string>
+    <string name="error_search_failed">Pencarian gagal: %1$s</string>
+    <string name="error_load_more">Gagal memuat halaman berikutnya</string>
+    <string name="toast_search_deleted">Riwayat cari dihapus: %1$s</string>
+    <string name="action_play_video">Putar Video</string>
+    <string name="action_save_to_playlist">Simpan ke Playlist</string>
+
+    <!-- Video Card & DB -->
+    <string name="cd_video_thumbnail">Thumbnail Video</string>
+    <string name="cd_video_options">Opsi Video</string>
+    <string name="resume_prefix">Lanjut %1$s</string>
+    <string name="default_local_playlist_title">Tonton Nanti</string>
+    <string name="default_local_playlist_desc">Daftar video tersimpan di perangkat</string>
+
+    <!-- Player -->
+    <string name="cd_album_cover">Sampul Lagu</string>
+    <string name="badge_youtube">▶ YOUTUBE</string>
+    <string name="badge_spotify">● SPOTIFY</string>
+    <string name="playing_from_youtube">▶ Sedang Memutar dari YouTube</string>
+    <string name="playing_from_spotify">● Sedang Memutar dari Spotify</string>
+    <string name="loading_video">Memuat video...</string>
+    <string name="btn_quality">Kualitas</string>
+    <string name="btn_audio_default">Audio: Asli</string>
+    <string name="btn_audio_format">Audio: %1$s</string>
+    <string name="btn_fullscreen">Layar Penuh</string>
+    <string name="btn_exit_fullscreen">Keluar Penuh</string>
+    <string name="btn_add_playlist">+ Playlist</string>
+    <string name="btn_add_playlist_youtube">+ Playlist YouTube</string>
+    <string name="btn_add_playlist_spotify">+ Playlist Spotify</string>
+    <string name="btn_previous">Sebelumnya</string>
+    <string name="btn_next">Berikutnya</string>
+    <string name="header_related_videos">Video Terkait</string>
+    <string name="header_spotify_queue">Antrean Lagu Spotify (%1$d lagu)</string>
+    <string name="header_spotify_related">Lagu Spotify Terkait</string>
+    <string name="player_uploaded_meta"> • Diupload %1$s</string>
+    <string name="error_no_stream">Stream video tidak ditemukan.</string>
+    <string name="error_load_video">Gagal memuat video: %1$s</string>
+    <string name="error_play_stream">Gagal memutar stream: %1$s. Coba ganti kualitas.</string>
+    <string name="error_song_not_found">Lagu tidak ditemukan untuk pemutaran audio.</string>
+    <string name="dialog_select_quality">Pilih Kualitas Video</string>
+    <string name="dialog_select_audio">Pilih Bahasa / Trek Audio</string>
+    <string name="dialog_playback_speed">Kecepatan Putar</string>
+    <string name="speed_normal">1.0x (Normal)</string>
+    <string name="spotify_preview_label">Preview Spotify (MP3)</string>
+
+    <!-- Extractor stream labels -->
+    <string name="playlist_youtube_fallback">Playlist YouTube</string>
+    <string name="error_playlist_link_empty">Link playlist tidak boleh kosong.</string>
+    <string name="stream_mp4_builtin">%1$s (MP4 Bawaan)</string>
+    <string name="stream_live_hls">Live / HLS</string>
+    <string name="stream_audio_only_m4a">Audio Saja (M4A)</string>
+    <string name="stream_audio_only_webm">Audio Saja (WebM)</string>
+    <string name="audio_track_original_lang">Asli (%1$s)</string>
+    <string name="audio_track_original">Asli (Original)</string>
+    <string name="audio_track_original_short">Asli (%1$s)</string>
+    <string name="audio_track_original_short_plain">Asli</string>
+    <string name="audio_track_dubbed_lang">Dubbed (%1$s)</string>
+    <string name="audio_track_dubbed">Dubbed (Sulih Suara)</string>
+    <string name="audio_track_dubbed_short">Dubbed (%1$s)</string>
+    <string name="audio_track_dubbed_short_plain">Dubbed</string>
+    <string name="audio_track_desc_lang">Deskriptif (%1$s)</string>
+    <string name="audio_track_desc">Deskriptif</string>
+    <string name="audio_track_desc_short">Desk (%1$s)</string>
+    <string name="audio_track_sec_lang">Sekunder (%1$s)</string>
+    <string name="audio_track_sec">Sekunder</string>
+    <string name="audio_track_sec_short">Sek (%1$s)</string>
+    <string name="audio_track_default">Audio Asli / Default</string>
+    <string name="audio_track_default_short">Default</string>
+
+    <!-- Playlists -->
+    <string name="playlists_header">Playlist YouTube &amp; Lokal</string>
+    <string name="btn_import_link">Impor Link</string>
+    <string name="btn_create_plus">+ Buat</string>
+    <string name="playlists_login_banner">Tips: Login akun Google di tab Akun untuk menampilkan &amp; menyinkronkan playlist YouTube Anda.</string>
+    <string name="btn_back_arrow">← Kembali</string>
+    <string name="playlist_default_title">Playlist</string>
+    <string name="btn_play_all">▶ Putar Semua</string>
+    <string name="playlist_empty">Playlist ini masih kosong.</string>
+    <string name="cd_playlist_thumb">Thumbnail Playlist</string>
+    <string name="cd_delete_playlist">Hapus Playlist</string>
+    <string name="playlist_badge_google">YouTube Google</string>
+    <string name="playlist_badge_local">Lokal Perangkat</string>
+    <string name="playlist_count_videos">%1$d video</string>
+    <string name="playlist_count_auto">Otomatis</string>
+    <string name="liked_videos_playlist">Video yang Disukai</string>
+    <string name="liked_videos_desc">Playlist otomatis akun Google Anda</string>
+    <string name="dialog_delete_playlist_title">Hapus Playlist?</string>
+    <string name="dialog_delete_playlist_msg">Hapus playlist lokal "%1$s"?</string>
+    <string name="error_load_google_playlists">Playlist Google gagal dimuat: %1$s</string>
+    <string name="error_open_playlist">Gagal membuka playlist: %1$s</string>
+    <string name="action_save_other_playlist">Simpan ke Playlist Lain</string>
+    <string name="action_remove_from_playlist">Hapus dari Playlist Ini</string>
+    <string name="toast_removed_from_playlist">Dihapus dari playlist</string>
+    <string name="dialog_import_playlist_title">Impor Playlist YouTube (Tanpa Login)</string>
+    <string name="dialog_import_playlist_msg">Tempel link playlist YouTube (setel Public atau Unlisted) untuk disimpan ke perangkat.</string>
+    <string name="hint_playlist_url">https://www.youtube.com/playlist?list=PL...</string>
+    <string name="playlist_imported_desc">Diimpor dari YouTube</string>
+    <string name="toast_imported_playlist">Berhasil mengimpor "%1$s" (%2$d video)</string>
+    <string name="error_import_playlist">Gagal mengimpor playlist: %1$s</string>
+    <string name="dialog_create_playlist_title">Buat Playlist Baru</string>
+    <string name="hint_new_playlist_name">Nama playlist baru</string>
+    <string name="btn_save_local">Simpan Lokal</string>
+    <string name="btn_save_to_youtube">Simpan ke YouTube Google</string>
+    <string name="toast_youtube_playlist_created">Playlist YouTube dibuat!</string>
+
+    <!-- Playlist Picker Dialog -->
+    <string name="picker_spotify_no_login">Anda belum login akun Spotify. Lagu tetap bisa disimpan ke Playlist Lokal OldTube.</string>
+    <string name="picker_spotify_no_uri">Lagu dari pencarian tanpa login tidak memiliki URI Spotify. Simpan ke Playlist Lokal OldTube?</string>
+    <string name="picker_add_spotify_title">Tambah ke Playlist Spotify</string>
+    <string name="error_load_spotify_playlists">Gagal memuat playlist Spotify: %1$s</string>
+    <string name="picker_create_spotify_opt">+ Buat Playlist Spotify Baru...</string>
+    <string name="picker_save_local_opt">Simpan ke Playlist Lokal OldTube...</string>
+    <string name="toast_added_to_spotify">Ditambahkan ke playlist Spotify: %1$s</string>
+    <string name="hint_new_spotify_playlist">Nama playlist Spotify baru</string>
+    <string name="dialog_create_spotify_title">Buat Playlist Spotify Baru</string>
+    <string name="btn_create_and_add">Buat &amp; Tambah</string>
+    <string name="spotify_created_from_oldtube">Dibuat dari OldTube</string>
+    <string name="toast_spotify_playlist_created">Playlist Spotify "%1$s" dibuat &amp; lagu ditambahkan!</string>
+    <string name="dialog_spotify_write_scope_title">Izin Tulis Playlist Spotify Diperlukan</string>
+    <string name="dialog_spotify_write_scope_msg">Sesi Spotify Anda sebelumnya belum memiliki izin ubah/tambah playlist.\n\nSilakan buka tab Spotify → tekan Keluar → Login Akun ulang 1x untuk mengaktifkan izin tambah playlist.</string>
+    <string name="error_add_spotify">Gagal menambah ke Spotify: %1$s</string>
+    <string name="prefix_youtube">[YouTube] %1$s</string>
+    <string name="prefix_local">[Lokal] %1$s</string>
+    <string name="prefix_spotify">[Spotify] %1$s</string>
+    <string name="picker_create_local_opt">+ Buat Playlist Lokal Baru...</string>
+    <string name="picker_create_youtube_opt">+ Buat Playlist YouTube Baru...</string>
+    <string name="picker_save_title">Simpan ke Playlist</string>
+    <string name="toast_saved_to">Disimpan ke %1$s</string>
+    <string name="toast_save_failed">Gagal menyimpan</string>
+    <string name="toast_added_to_youtube">Ditambahkan ke playlist YouTube: %1$s</string>
+    <string name="hint_playlist_name">Nama playlist</string>
+    <string name="dialog_create_youtube_title">Buat Playlist YouTube</string>
+    <string name="dialog_create_local_title">Buat Playlist Lokal</string>
+    <string name="btn_create_and_save">Buat &amp; Simpan</string>
+    <string name="toast_youtube_created_saved">Playlist YouTube dibuat &amp; video disimpan!</string>
+
+    <!-- History -->
+    <string name="history_header">Riwayat Tontonan</string>
+    <string name="switch_pause">Jeda</string>
+    <string name="btn_clear_all">Hapus Semua</string>
+    <string name="history_empty">Belum ada video yang ditonton.\nVideo yang Anda putar akan muncul di sini.</string>
+    <string name="action_resume_play">Lanjut Putar</string>
+    <string name="action_remove_history">Hapus dari Riwayat</string>
+    <string name="toast_history_paused">Riwayat tontonan dijeda</string>
+    <string name="toast_history_active">Riwayat tontonan aktif</string>
+    <string name="dialog_clear_history_title">Hapus Semua Riwayat?</string>
+    <string name="dialog_clear_history_msg">Semua daftar video yang pernah ditonton akan dihapus.</string>
+
+    <!-- Account -->
+    <string name="cd_profile_photo">Foto Profil</string>
+    <string name="default_google_user">Pengguna Google</string>
+    <string name="google_login_title">Login Akun Google (Android 4.4)</string>
+    <string name="google_login_notice">PENTING: Jangan isi Email/Password Google di bawah ini! Kolom ini khusus untuk kode OAuth App dari Google Cloud Console (tipe \'TVs and Limited Input devices\' + aktifkan YouTube Data API v3). Login akun Google Anda dilakukan di HP/PC lain lewat kode QR.</string>
+    <string name="hint_oauth_client_id">OAuth Client ID (akhiran .apps.googleusercontent.com, BUKAN email)</string>
+    <string name="hint_oauth_client_secret">OAuth Client Secret (GOCSPX-..., BUKAN password)</string>
+    <string name="btn_paste_oauth_json">Tempel JSON OAuth</string>
+    <string name="btn_login_google">Login dengan Google</string>
+    <string name="google_device_url">https://www.google.com/device</string>
+    <string name="cd_qr_google">QR Code Login Google</string>
+    <string name="btn_copy_code">Salin Kode</string>
+    <string name="yt_prefs_title">Preferensi Video &amp; Audio YouTube</string>
+    <string name="yt_prefs_quality_desc">Kualitas Video Default (H.264 disarankan untuk tablet KitKat 4.4 agar hemat RAM):</string>
+    <string name="rb_360p">360p (Ringan)</string>
+    <string name="rb_480p">480p (Seimbang)</string>
+    <string name="rb_720p">720p HD</string>
+    <string name="yt_prefs_audio_desc">Bahasa Audio Default (mencegah sulih suara otomatis / auto-dub Inggris):</string>
+    <string name="rb_audio_original">Asli Video (Original - Disarankan)</string>
+    <string name="rb_audio_id">Bahasa Indonesia (id)</string>
+    <string name="rb_audio_en">Bahasa Inggris (en)</string>
+    <string name="toast_oauth_saved">Kredensial OAuth disimpan</string>
+    <string name="toast_fill_oauth_first">Isi OAuth Client ID (.apps.googleusercontent.com) &amp; Client Secret terlebih dahulu.</string>
+    <string name="label_google_code">Google Code</string>
+    <string name="toast_code_copied">Kode disalin: %1$s</string>
+    <string name="toast_logged_out">Berhasil keluar akun</string>
+    <string name="dialog_not_email_title">Bukan Kolom Email / Password</string>
+    <string name="dialog_not_email_msg">Jangan masukkan Email atau Password Google Anda di kolom ini.\n\nKolom ini khusus untuk kode aplikasi OAuth Client ID (berakhiran .apps.googleusercontent.com) dari Google Cloud Console.\n\nLogin email/password Google Anda dilakukan nanti di HP/PC lain lewat https://www.google.com/device.\n\nTips: Anda juga bisa menggunakan OldTube (cari video, putar lagu Spotify, riwayat, &amp; impor link playlist YouTube) tanpa perlu login Google.</string>
+    <string name="dialog_import_json_title">Impor JSON OAuth Google</string>
+    <string name="hint_paste_json">Tempel isi file client_secret_xxx.json di sini</string>
+    <string name="toast_json_imported">Client ID &amp; Secret berhasil diimpor!</string>
+    <string name="error_invalid_json">Format JSON tidak valid: %1$s</string>
+    <string name="status_requesting_code">Meminta kode login ke Google...</string>
+    <string name="status_waiting_code">Buka URL di HP/PC lain atau scan QR, lalu masukkan kode di atas. Menunggu konfirmasi...</string>
+    <string name="toast_google_login_success">Login Google berhasil!</string>
+    <string name="google_connected_name">Akun Google Terhubung</string>
+    <string name="youtube_session_active">Sesi YouTube aktif</string>
+
+    <!-- Spotify -->
+    <string name="spotify_public_header">Spotify Publik (Tanpa Login)</string>
+    <string name="btn_login_account">Login Akun</string>
+    <string name="hint_spotify_search">Cari lagu/artis atau tempel link open.spotify.com...</string>
+    <string name="cd_search_spotify">Cari Spotify</string>
+    <string name="tab_spotify_public">Populer Publik</string>
+    <string name="tab_spotify_top50_indo">Top 50 Indo</string>
+    <string name="tab_spotify_my_playlists">Playlist Saya</string>
+    <string name="tab_spotify_liked">Lagu Disukai</string>
+    <string name="btn_back_list">← Daftar</string>
+    <string name="btn_back_no_login">← Kembali ke Mode Tanpa Login</string>
+    <string name="spotify_login_title">Login Akun Spotify (Opsional)</string>
+    <string name="spotify_login_desc">Login diperlukan jika ingin membuka Playlist Pribadi, Lagu Disukai, atau mengontrol Spotify Connect. Buat App di developer.spotify.com/dashboard dengan Redirect URI:\noldtube://spotify-callback</string>
+    <string name="hint_spotify_client_id">Spotify Client ID</string>
+    <string name="btn_login_browser">Login via Browser</string>
+    <string name="btn_login_qr">Login via HP (QR)</string>
+    <string name="btn_paste_callback">Tempel URL Callback / Kode Otorisasi</string>
+    <string name="spotify_qr_hint">Scan QR di HP lain jika browser tablet gagal login:</string>
+    <string name="cd_spotify_qr">QR Login Spotify</string>
+    <string name="btn_copy_login_url">Salin URL Login</string>
+    <string name="cd_spotify_cover">Sampul Lagu</string>
+    <string name="cd_spotify_options">Opsi Lagu</string>
+    <string name="spotify_playlist_sub">Spotify • %1$s%2$d lagu</string>
+    <string name="toast_no_browser">Tidak ada browser. Gunakan Login via HP (QR).</string>
+    <string name="label_spotify_auth_url">Spotify Auth URL</string>
+    <string name="toast_spotify_url_copied">URL Login Spotify disalin!</string>
+    <string name="dialog_not_email_spotify_title">Bukan Kolom Email</string>
+    <string name="dialog_not_email_spotify_msg">Kolom ini khusus untuk Spotify Client ID (kode 32 karakter dari developer.spotify.com/dashboard), bukan alamat email Anda.\n\nJika tidak ingin membuat Client ID, tekan \'Kembali ke Mode Tanpa Login\' untuk memutar playlist populer &amp; link Spotify langsung.</string>
+    <string name="toast_enter_spotify_client_id">Masukkan Spotify Client ID terlebih dahulu.</string>
+    <string name="dialog_paste_callback_title">Tempel URL Callback / Kode Spotify</string>
+    <string name="hint_spotify_callback">oldtube://spotify-callback?code=...</string>
+    <string name="toast_spotify_cancelled">Login Spotify dibatalkan: %1$s</string>
+    <string name="toast_connecting_spotify">Menghubungkan akun Spotify...</string>
+    <string name="toast_spotify_connected">Spotify berhasil terhubung!</string>
+    <string name="empty_spotify_playlists">Belum ada playlist Spotify.</string>
+    <string name="empty_spotify_liked">Belum ada lagu yang disukai.</string>
+    <string name="empty_spotify_playlist">Playlist kosong.</string>
+    <string name="empty_spotify_no_songs">Tidak ada lagu ditemukan.</string>
+    <string name="header_spotify_results">Hasil: %1$s</string>
+    <string name="empty_spotify_song_not_found">Lagu tidak ditemukan.</string>
+    <string name="header_loading_spotify_link">Memuat tautan Spotify...</string>
+    <string name="empty_spotify_link_no_songs">Lagu tidak ditemukan pada link tersebut.</string>
+    <string name="action_sp_play_full">Putar Lagu Penuh di Tablet</string>
+    <string name="action_sp_play_preview">Putar Preview 30 Detik (MP3 Spotify)</string>
+    <string name="action_sp_play_connect">Putar di Perangkat Spotify Connect</string>
+    <string name="action_sp_add_playlist">Tambah ke Playlist Spotify</string>
+    <string name="toast_no_connect_devices">Tidak ada perangkat Spotify aktif. Buka Spotify di HP/PC lain atau pilih \'Putar Lagu Penuh di Tablet\'.</string>
+    <string name="toast_playing_connect">Memutar di Spotify Connect: %1$s</string>
+    <string name="connect_now_playing">Sedang diputar: </string>
+    <string name="connect_paused">Dijeda: </string>
+    <string name="connect_device_line">\nPerangkat: %1$s\n\n</string>
+    <string name="connect_no_active_track">Tidak ada lagu aktif di Spotify Connect.\n\n</string>
+    <string name="connect_no_devices">Tidak ada perangkat Spotify aktif terdeteksi (butuh Spotify Premium &amp; aplikasi Spotify terbuka di HP/PC/Speaker).</string>
+    <string name="connect_devices_header">Perangkat tersedia:\n</string>
+    <string name="connect_device_active"> [Aktif]</string>
+    <string name="dialog_spotify_connect_title">Spotify Connect Remote</string>
+    <string name="btn_pause">Pause</string>
+    <string name="btn_play">Play</string>
+    <string name="btn_next_symbol">Next ⏭</string>
+    <string name="error_spotify_prefix">Error Spotify: %1$s</string>
+    <string name="spotify_album_direct_audio">Audio Langsung (Tanpa Login)</string>
+    <string name="spotify_default_track">Lagu</string>
+    <string name="error_spotify_link_invalid">Link Spotify tidak dikenali.</string>
+    <string name="error_spotify_public_http">Gagal memuat halaman Spotify publik (HTTP %1$d)</string>
+    <string name="error_spotify_link_no_data">Data lagu Spotify tidak ditemukan pada tautan tersebut.</string>
+
+    <!-- Auth & API Errors -->
+    <string name="error_google_oauth_not_set">Client ID OAuth belum diatur.</string>
+    <string name="error_google_device_code">Gagal meminta kode login: %1$s</string>
+    <string name="error_google_code_expired">Kode kedaluwarsa, silakan coba lagi.</string>
+    <string name="error_google_access_denied">Akses ditolak oleh pengguna.</string>
+    <string name="error_google_refresh_token">Gagal membaca token refresh</string>
+    <string name="error_google_not_logged_in">Belum login Google atau sesi berakhir.</string>
+    <string name="error_yt_create_playlist">Gagal membuat playlist: %1$s</string>
+    <string name="error_yt_add_playlist">Gagal menambah ke playlist: %1$s</string>
+    <string name="error_yt_remove_playlist">Gagal menghapus item: %1$s</string>
+    <string name="error_spotify_client_id_empty">Client ID Spotify belum diisi.</string>
+    <string name="error_spotify_code_missing">Kode otorisasi Spotify tidak ditemukan.</string>
+    <string name="error_spotify_pkce_not_started">Sesi PKCE belum dimulai. Tekan tombol Login Spotify terlebih dahulu.</string>
+    <string name="error_spotify_login_failed">Gagal login Spotify: %1$s</string>
+    <string name="error_spotify_refresh">Gagal refresh token Spotify</string>
+    <string name="default_spotify_user">Pengguna Spotify</string>
+    <string name="error_spotify_not_logged_in">Akun Spotify belum terhubung atau sesi berakhir.</string>
+    <string name="error_spotify_uri_missing">URI lagu Spotify tidak tersedia.</string>
+    <string name="default_spotify_device">Perangkat Spotify</string>
+</resources>

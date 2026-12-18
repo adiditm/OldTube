@@ -26,11 +26,18 @@ public class SpotifyPrefs {
     }
 
     public String getClientId() {
-        return prefs.getString(KEY_CLIENT_ID, "");
+        String saved = prefs.getString(KEY_CLIENT_ID, "");
+        if (saved.contains("@")) {
+            prefs.edit().remove(KEY_CLIENT_ID).apply();
+            return "";
+        }
+        return saved;
     }
 
     public void saveClientId(String clientId) {
-        prefs.edit().putString(KEY_CLIENT_ID, clientId != null ? clientId.trim() : "").apply();
+        String id = clientId != null ? clientId.trim() : "";
+        if (id.contains("@")) id = "";
+        prefs.edit().putString(KEY_CLIENT_ID, id).apply();
     }
 
     public boolean hasClientId() {

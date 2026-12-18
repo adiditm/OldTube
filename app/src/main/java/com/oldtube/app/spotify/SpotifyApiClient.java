@@ -2,6 +2,8 @@ package com.oldtube.app.spotify;
 
 import android.content.Context;
 
+import com.oldtube.app.OldTubeApp;
+import com.oldtube.app.R;
 import com.oldtube.app.model.SpotifyDevice;
 import com.oldtube.app.model.SpotifyPlaylist;
 import com.oldtube.app.model.SpotifyTrack;
@@ -48,7 +50,7 @@ public class SpotifyApiClient {
     private String requireToken() throws IOException {
         String token = authManager.getValidAccessToken();
         if (token.isEmpty()) {
-            throw new IOException("Akun Spotify belum terhubung atau sesi berakhir.");
+            throw new IOException(OldTubeApp.str(R.string.error_spotify_not_logged_in));
         }
         return token;
     }
@@ -115,7 +117,10 @@ public class SpotifyApiClient {
                     JSONObject owner = obj.optJSONObject("owner");
                     pl.ownerName = owner != null ? owner.optString("display_name", "") : "";
                     pl.imageUrl = pickImage(obj.optJSONArray("images"));
-                    JSONObject tracksObj = obj.optJSONObject("tracks");
+                    JSONObject tracksObj = obj.optJSONObject("items");
+                    if (tracksObj == null) {
+                        tracksObj = obj.optJSONObject("tracks");
+                    }
                     pl.trackCount = tracksObj != null ? tracksObj.optInt("total", 0) : 0;
                     list.add(pl);
                 }
@@ -157,7 +162,10 @@ public class SpotifyApiClient {
 
     public List<SpotifyTrack> getPlaylistTracks(String playlistId) throws Exception {
         String token = requireToken();
-        HttpUrl url = HttpUrl.parse(BASE + "/playlists/" + playlistId + "/tracks").newBuilder()
+        List<SpotifyTrack> list = new ArrayList<>();
+
+        // Spotify Web API 2026 migrated /playlists/{id}/tracks -> /playlists/{id}/items
+        HttpUrl url = HttpUrl.parse(BASE + "/playlists/" + playlistId + "/items").newBuilder()
                 .addQueryParameter("limit", "50")
                 .build();
 
@@ -174,15 +182,70 @@ public class SpotifyApiClient {
             }
             JSONObject root = new JSONObject(raw);
             JSONArray items = root.optJSONArray("items");
-            List<SpotifyTrack> list = new ArrayList<>();
             if (items != null) {
                 for (int i = 0; i < items.length(); i++) {
-                    JSONObject trackObj = items.getJSONObject(i).optJSONObject("track");
+                    JSONObject entry = items.getJSONObject(i);
+                    JSONObject trackObj = entry.optJSONObject("item");
+                    if (trackObj == null) {
+                        trackObj = entry.optJSONObject("track");
+                    }
                     SpotifyTrack t = parseTrack(trackObj);
                     if (t != null) list.add(t);
                 }
             }
             return list;
+        }
+    }
+
+    public SpotifyPlaylist createPlaylist(String name, String description) throws Exception {
+        String token = requireToken();
+        JSONObject payload = new JSONObject();
+        payload.put("name", name);
+        payload.put("description", description != null ? description : "");
+        payload.put("public", false);
+
+        Request req = new Request.Builder()
+                .url(BASE + "/me/playlists")
+                .addHeader("Authorization", "Bearer " + token)
+                .post(RequestBody.create(JSON_TYPE, payload.toString()))
+                .build();
+
+        try (Response resp = client.newCall(req).execute()) {
+            String raw = resp.body() != null ? resp.body().string() : "{}";
+            if (!resp.isSuccessful()) {
+                throw new IOException(extractError(resp.code(), raw));
+            }
+            JSONObject obj = new JSONObject(raw);
+            SpotifyPlaylist pl = new SpotifyPlaylist();
+            pl.id = obj.getString("id");
+            pl.uri = obj.optString("uri", "");
+            pl.name = obj.optString("name", name);
+            pl.trackCount = 0;
+            return pl;
+        }
+    }
+
+    public void addTrackToPlaylist(String playlistId, String trackUri) throws Exception {
+        String token = requireToken();
+        if (trackUri == null || trackUri.isEmpty()) {
+            throw new IllegalArgumentException(OldTubeApp.str(R.string.error_spotify_uri_missing));
+        }
+        JSONArray uris = new JSONArray();
+        uris.put(trackUri);
+        JSONObject payload = new JSONObject();
+        payload.put("uris", uris);
+
+        Request req = new Request.Builder()
+                .url(BASE + "/playlists/" + playlistId + "/items")
+                .addHeader("Authorization", "Bearer " + token)
+                .post(RequestBody.create(JSON_TYPE, payload.toString()))
+                .build();
+
+        try (Response resp = client.newCall(req).execute()) {
+            if (!resp.isSuccessful()) {
+                String raw = resp.body() != null ? resp.body().string() : "{}";
+                throw new IOException(extractError(resp.code(), raw));
+            }
         }
     }
 
@@ -206,7 +269,7 @@ public class SpotifyApiClient {
                     JSONObject o = arr.getJSONObject(i);
                     SpotifyDevice d = new SpotifyDevice();
                     d.id = o.optString("id", "");
-                    d.name = o.optString("name", "Perangkat Spotify");
+                    d.name = o.optString("name", OldTubeApp.str(R.string.default_spotify_device));
                     d.type = o.optString("type", "");
                     d.isActive = o.optBoolean("is_active", false);
                     d.volumePercent = o.optInt("volume_percent", 100);
@@ -301,7 +364,7 @@ public class SpotifyApiClient {
         SpotifyTrack t = new SpotifyTrack();
         t.id = obj.optString("id", "");
         t.uri = obj.optString("uri", "");
-        t.title = obj.optString("name", "Lagu");
+        t.title = obj.optString("name", OldTubeApp.str(R.string.spotify_default_track));
         t.durationMs = obj.optLong("duration_ms", 0L);
         t.previewUrl = obj.isNull("preview_url") ? "" : obj.optString("preview_url", "");
 

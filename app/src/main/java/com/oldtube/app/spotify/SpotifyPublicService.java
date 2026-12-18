@@ -1,5 +1,7 @@
 package com.oldtube.app.spotify;
 
+import com.oldtube.app.OldTubeApp;
+import com.oldtube.app.R;
 import com.oldtube.app.model.SpotifyPlaylist;
 import com.oldtube.app.model.SpotifyTrack;
 import com.oldtube.app.model.VideoItem;
@@ -54,11 +56,13 @@ public final class SpotifyPublicService {
     public static List<SpotifyPlaylist> getFeaturedPublicPlaylists() {
         List<SpotifyPlaylist> list = new ArrayList<>();
 
+        String publicOwner = OldTubeApp.str(R.string.spotify_public_header);
+
         SpotifyPlaylist indo = new SpotifyPlaylist();
         indo.id = "37i9dQZEVXbObFQZ3JLcXt";
         indo.uri = "spotify:playlist:" + indo.id;
         indo.name = "Top 50 - Indonesia";
-        indo.ownerName = "Spotify Publik (Tanpa Login)";
+        indo.ownerName = publicOwner;
         indo.trackCount = 50;
         list.add(indo);
 
@@ -66,7 +70,7 @@ public final class SpotifyPublicService {
         hits.id = "37i9dQZF1DXcBWIGoYBM5M";
         hits.uri = "spotify:playlist:" + hits.id;
         hits.name = "Today's Top Hits";
-        hits.ownerName = "Spotify Publik (Tanpa Login)";
+        hits.ownerName = publicOwner;
         hits.trackCount = 50;
         list.add(hits);
 
@@ -74,7 +78,7 @@ public final class SpotifyPublicService {
         global.id = "37i9dQZEVXbMDoHDwVN2tF";
         global.uri = "spotify:playlist:" + global.id;
         global.name = "Top 50 - Global";
-        global.ownerName = "Spotify Publik (Tanpa Login)";
+        global.ownerName = publicOwner;
         global.trackCount = 50;
         list.add(global);
 
@@ -88,7 +92,7 @@ public final class SpotifyPublicService {
     public static PublicCollection fetchPublicUrl(String urlOrUri) throws Exception {
         Matcher m = SPOTIFY_URL_PATTERN.matcher(urlOrUri.trim());
         if (!m.find()) {
-            throw new IllegalArgumentException("Link Spotify tidak dikenali.");
+            throw new IllegalArgumentException(OldTubeApp.str(R.string.error_spotify_link_invalid));
         }
         return fetchEmbed(m.group(1), m.group(2));
     }
@@ -105,14 +109,14 @@ public final class SpotifyPublicService {
         String html;
         try (Response resp = client.newCall(req).execute()) {
             if (!resp.isSuccessful() || resp.body() == null) {
-                throw new IOException("Gagal memuat halaman Spotify publik (HTTP " + resp.code() + ")");
+                throw new IOException(OldTubeApp.str(R.string.error_spotify_public_http, resp.code()));
             }
             html = resp.body().string();
         }
 
         String jsonStr = extractNextDataJson(html);
         if (jsonStr == null) {
-            throw new IOException("Data lagu Spotify tidak ditemukan pada tautan tersebut.");
+            throw new IOException(OldTubeApp.str(R.string.error_spotify_link_no_data));
         }
 
         JSONObject root = new JSONObject(jsonStr);
@@ -130,7 +134,8 @@ public final class SpotifyPublicService {
             SpotifyTrack t = new SpotifyTrack();
             t.id = entity.optString("id", id);
             t.uri = entity.optString("uri", "spotify:track:" + id);
-            t.title = entity.optString("title", entity.optString("name", "Lagu"));
+            t.title = entity.optString("title", entity.optString("name",
+                    OldTubeApp.str(R.string.spotify_default_track)));
             t.durationMs = entity.optLong("duration", 0L);
             t.albumArtUrl = cover;
             t.artist = extractArtistsArray(entity.optJSONArray("artists"));
@@ -146,7 +151,7 @@ public final class SpotifyPublicService {
                     SpotifyTrack t = new SpotifyTrack();
                     t.uri = item.optString("uri", "");
                     t.id = t.uri.startsWith("spotify:track:") ? t.uri.substring("spotify:track:".length()) : "";
-                    t.title = item.optString("title", "Lagu");
+                    t.title = item.optString("title", OldTubeApp.str(R.string.spotify_default_track));
                     t.artist = item.optString("subtitle", "");
                     t.durationMs = item.optLong("duration", 0L);
                     t.albumArtUrl = cover;
@@ -169,7 +174,7 @@ public final class SpotifyPublicService {
             t.uri = "";
             t.title = v.title;
             t.artist = v.channelName != null ? v.channelName : "";
-            t.album = "Audio Langsung (Tanpa Login)";
+            t.album = OldTubeApp.str(R.string.spotify_album_direct_audio);
             t.albumArtUrl = v.thumbnailUrl;
             t.durationMs = Math.max(0L, v.durationSec * 1000L);
             t.previewUrl = "";

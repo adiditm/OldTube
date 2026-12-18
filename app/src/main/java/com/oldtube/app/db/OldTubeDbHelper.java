@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import com.oldtube.app.R;
 import com.oldtube.app.model.PlaylistModel;
 import com.oldtube.app.model.VideoItem;
 
@@ -18,9 +19,10 @@ import java.util.List;
 public class OldTubeDbHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "oldtube.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     private static volatile OldTubeDbHelper instance;
+    private final Context appContext;
 
     public static OldTubeDbHelper getInstance(Context context) {
         if (instance == null) {
@@ -35,6 +37,7 @@ public class OldTubeDbHelper extends SQLiteOpenHelper {
 
     private OldTubeDbHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
+        this.appContext = context.getApplicationContext();
     }
 
     @Override
@@ -45,6 +48,7 @@ public class OldTubeDbHelper extends SQLiteOpenHelper {
                 "channel_name TEXT, " +
                 "thumbnail_url TEXT, " +
                 "duration_sec INTEGER DEFAULT 0, " +
+                "upload_date TEXT, " +
                 "last_position_ms INTEGER DEFAULT 0, " +
                 "watched_at INTEGER NOT NULL)");
 
@@ -66,20 +70,30 @@ public class OldTubeDbHelper extends SQLiteOpenHelper {
                 "channel_name TEXT, " +
                 "thumbnail_url TEXT, " +
                 "duration_sec INTEGER DEFAULT 0, " +
+                "upload_date TEXT, " +
                 "added_at INTEGER NOT NULL, " +
                 "UNIQUE(playlist_id, video_id))");
 
         // Default local playlist so user can save videos immediately
         ContentValues cv = new ContentValues();
-        cv.put("title", "Tonton Nanti");
-        cv.put("description", "Daftar video tersimpan di perangkat");
+        cv.put("title", appContext.getString(R.string.default_local_playlist_title));
+        cv.put("description", appContext.getString(R.string.default_local_playlist_desc));
         cv.put("created_at", System.currentTimeMillis());
         db.insert("local_playlists", null, cv);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Initial version
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE watch_history ADD COLUMN upload_date TEXT");
+            } catch (Exception ignored) {
+            }
+            try {
+                db.execSQL("ALTER TABLE local_playlist_items ADD COLUMN upload_date TEXT");
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     // --- Watch History ---
@@ -93,6 +107,7 @@ public class OldTubeDbHelper extends SQLiteOpenHelper {
         cv.put("channel_name", video.channelName != null ? video.channelName : "");
         cv.put("thumbnail_url", video.thumbnailUrl != null ? video.thumbnailUrl : "");
         cv.put("duration_sec", video.durationSec);
+        cv.put("upload_date", video.uploadDate != null ? video.uploadDate : "");
         cv.put("last_position_ms", Math.max(0L, positionMs));
         cv.put("watched_at", System.currentTimeMillis());
         db.insertWithOnConflict("watch_history", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
@@ -131,6 +146,8 @@ public class OldTubeDbHelper extends SQLiteOpenHelper {
                 v.channelName = c.getString(c.getColumnIndexOrThrow("channel_name"));
                 v.thumbnailUrl = c.getString(c.getColumnIndexOrThrow("thumbnail_url"));
                 v.durationSec = c.getLong(c.getColumnIndexOrThrow("duration_sec"));
+                int upIdx = c.getColumnIndex("upload_date");
+                if (upIdx >= 0) v.uploadDate = c.getString(upIdx);
                 v.lastPositionMs = c.getLong(c.getColumnIndexOrThrow("last_position_ms"));
                 v.watchedAt = c.getLong(c.getColumnIndexOrThrow("watched_at"));
                 list.add(v);
@@ -240,6 +257,7 @@ public class OldTubeDbHelper extends SQLiteOpenHelper {
         cv.put("channel_name", video.channelName != null ? video.channelName : "");
         cv.put("thumbnail_url", video.thumbnailUrl != null ? video.thumbnailUrl : "");
         cv.put("duration_sec", video.durationSec);
+        cv.put("upload_date", video.uploadDate != null ? video.uploadDate : "");
         cv.put("added_at", System.currentTimeMillis());
         long rowId = db.insertWithOnConflict("local_playlist_items", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
         return rowId != -1;
@@ -263,6 +281,8 @@ public class OldTubeDbHelper extends SQLiteOpenHelper {
                 v.channelName = c.getString(c.getColumnIndexOrThrow("channel_name"));
                 v.thumbnailUrl = c.getString(c.getColumnIndexOrThrow("thumbnail_url"));
                 v.durationSec = c.getLong(c.getColumnIndexOrThrow("duration_sec"));
+                int upIdx = c.getColumnIndex("upload_date");
+                if (upIdx >= 0) v.uploadDate = c.getString(upIdx);
                 list.add(v);
             }
         }

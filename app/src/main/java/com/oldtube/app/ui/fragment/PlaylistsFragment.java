@@ -34,6 +34,7 @@ import com.oldtube.app.ui.PlayerActivity;
 import com.oldtube.app.ui.PlaylistPickerDialog;
 import com.oldtube.app.ui.adapter.PlaylistAdapter;
 import com.oldtube.app.ui.adapter.VideoAdapter;
+import com.oldtube.app.youtube.YouTubeExtractorService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +50,7 @@ public class PlaylistsFragment extends Fragment {
     private View listModeContainer;
     private View detailModeContainer;
 
+    private Button btnImportPlaylist;
     private Button btnCreatePlaylist;
     private TextView tvLoginBanner;
     private SwipeRefreshLayout swipePlaylists;
@@ -87,6 +89,7 @@ public class PlaylistsFragment extends Fragment {
         listModeContainer = view.findViewById(R.id.ll_playlists_list_mode);
         detailModeContainer = view.findViewById(R.id.ll_playlist_detail_mode);
 
+        btnImportPlaylist = view.findViewById(R.id.btn_import_playlist);
         btnCreatePlaylist = view.findViewById(R.id.btn_create_playlist);
         tvLoginBanner = view.findViewById(R.id.tv_playlist_login_banner);
         swipePlaylists = view.findViewById(R.id.swipe_playlists);
@@ -109,16 +112,16 @@ public class PlaylistsFragment extends Fragment {
             @Override
             public void onPlaylistDeleteClick(final PlaylistModel playlist) {
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("Hapus Playlist?")
-                        .setMessage("Hapus playlist lokal \"" + playlist.title + "\"?")
-                        .setPositiveButton("Hapus", new DialogInterface.OnClickListener() {
+                        .setTitle(R.string.dialog_delete_playlist_title)
+                        .setMessage(getString(R.string.dialog_delete_playlist_msg, playlist.title))
+                        .setPositiveButton(R.string.action_delete, new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
                                 dbHelper.deleteLocalPlaylist(Long.parseLong(playlist.id));
                                 loadPlaylists();
                             }
                         })
-                        .setNegativeButton("Batal", null)
+                        .setNegativeButton(R.string.action_cancel, null)
                         .show();
             }
         });
@@ -139,6 +142,13 @@ public class PlaylistsFragment extends Fragment {
             }
         });
         rvPlaylistVideos.setAdapter(videoAdapter);
+
+        btnImportPlaylist.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showImportPlaylistDialog();
+            }
+        });
 
         btnCreatePlaylist.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -223,7 +233,8 @@ public class PlaylistsFragment extends Fragment {
                         playlistAdapter.setItems(combined);
                         if (finalErr != null) {
                             Toast.makeText(requireContext(),
-                                    "Playlist Google gagal dimuat: " + finalErr, Toast.LENGTH_LONG).show();
+                                    getString(R.string.error_load_google_playlists, finalErr),
+                                    Toast.LENGTH_LONG).show();
                         }
                     }
                 });
@@ -266,7 +277,8 @@ public class PlaylistsFragment extends Fragment {
                             if (!isAdded()) return;
                             progressPlaylists.setVisibility(View.GONE);
                             Toast.makeText(requireContext(),
-                                    "Gagal membuka playlist: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                    getString(R.string.error_open_playlist, e.getMessage()),
+                                    Toast.LENGTH_LONG).show();
                         }
                     });
                 }
@@ -278,10 +290,10 @@ public class PlaylistsFragment extends Fragment {
         final boolean canRemove = openedPlaylist != null &&
                 (!openedPlaylist.isGooglePlaylist || (item.remotePlaylistItemId != null && !item.remotePlaylistItemId.isEmpty()));
         List<String> opts = new ArrayList<>();
-        opts.add("Putar Video");
-        opts.add("Simpan ke Playlist Lain");
+        opts.add(getString(R.string.action_play_video));
+        opts.add(getString(R.string.action_save_other_playlist));
         if (canRemove) {
-            opts.add("Hapus dari Playlist Ini");
+            opts.add(getString(R.string.action_remove_from_playlist));
         }
 
         new AlertDialog.Builder(requireContext())
@@ -318,7 +330,7 @@ public class PlaylistsFragment extends Fragment {
                         @Override
                         public void run() {
                             if (!isAdded()) return;
-                            Toast.makeText(requireContext(), "Dihapus dari playlist", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(requireContext(), R.string.toast_removed_from_playlist, Toast.LENGTH_SHORT).show();
                             openPlaylist(openedPlaylist);
                         }
                     });
@@ -328,7 +340,8 @@ public class PlaylistsFragment extends Fragment {
                         public void run() {
                             if (!isAdded()) return;
                             progressPlaylists.setVisibility(View.GONE);
-                            Toast.makeText(requireContext(), "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(requireContext(),
+                                    getString(R.string.failed_prefix, e.getMessage()), Toast.LENGTH_LONG).show();
                         }
                     });
                 }
@@ -336,9 +349,74 @@ public class PlaylistsFragment extends Fragment {
         });
     }
 
+    private void showImportPlaylistDialog() {
+        final EditText input = new EditText(requireContext());
+        input.setHint(R.string.hint_playlist_url);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+
+        LinearLayout wrap = new LinearLayout(requireContext());
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        wrap.setPadding(pad, pad / 2, pad, 0);
+        wrap.addView(input, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.dialog_import_playlist_title)
+                .setMessage(R.string.dialog_import_playlist_msg)
+                .setView(wrap)
+                .setPositiveButton(R.string.action_import, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        final String url = input.getText().toString().trim();
+                        if (url.isEmpty()) return;
+                        progressPlaylists.setVisibility(View.VISIBLE);
+                        executor.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    final YouTubeExtractorService.ImportedPlaylist imported =
+                                            YouTubeExtractorService.fetchPublicPlaylist(url);
+                                    long newId = dbHelper.createLocalPlaylist(
+                                            imported.title, getString(R.string.playlist_imported_desc));
+                                    for (VideoItem v : imported.items) {
+                                        dbHelper.addVideoToLocalPlaylist(newId, v);
+                                    }
+                                    mainHandler.post(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (!isAdded()) return;
+                                            progressPlaylists.setVisibility(View.GONE);
+                                            Toast.makeText(requireContext(),
+                                                    getString(R.string.toast_imported_playlist,
+                                                            imported.title, imported.items.size()),
+                                                    Toast.LENGTH_LONG).show();
+                                            loadPlaylists();
+                                        }
+                                    });
+                                } catch (final Exception e) {
+                                    mainHandler.post(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (!isAdded()) return;
+                                            progressPlaylists.setVisibility(View.GONE);
+                                            Toast.makeText(requireContext(),
+                                                    getString(R.string.error_import_playlist, e.getMessage()),
+                                                    Toast.LENGTH_LONG).show();
+                                        }
+                                    });
+                                }
+                            }
+                        });
+                    }
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
     private void showCreatePlaylistDialog() {
         final EditText input = new EditText(requireContext());
-        input.setHint("Nama playlist baru");
+        input.setHint(R.string.hint_new_playlist_name);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
 
         LinearLayout wrap = new LinearLayout(requireContext());
@@ -349,9 +427,9 @@ public class PlaylistsFragment extends Fragment {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
-                .setTitle("Buat Playlist Baru")
+                .setTitle(R.string.dialog_create_playlist_title)
                 .setView(wrap)
-                .setPositiveButton("Simpan Lokal", new DialogInterface.OnClickListener() {
+                .setPositiveButton(R.string.btn_save_local, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         String title = input.getText().toString().trim();
@@ -361,10 +439,10 @@ public class PlaylistsFragment extends Fragment {
                         }
                     }
                 })
-                .setNegativeButton("Batal", null);
+                .setNegativeButton(R.string.action_cancel, null);
 
         if (authPrefs.isLoggedIn()) {
-            builder.setNeutralButton("Simpan ke YouTube Google", new DialogInterface.OnClickListener() {
+            builder.setNeutralButton(R.string.btn_save_to_youtube, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
                     final String title = input.getText().toString().trim();
@@ -379,7 +457,8 @@ public class PlaylistsFragment extends Fragment {
                                     @Override
                                     public void run() {
                                         if (!isAdded()) return;
-                                        Toast.makeText(requireContext(), "Playlist YouTube dibuat!", Toast.LENGTH_SHORT).show();
+                                        Toast.makeText(requireContext(),
+                                                R.string.toast_youtube_playlist_created, Toast.LENGTH_SHORT).show();
                                         loadPlaylists();
                                     }
                                 });
@@ -389,7 +468,8 @@ public class PlaylistsFragment extends Fragment {
                                     public void run() {
                                         if (!isAdded()) return;
                                         progressPlaylists.setVisibility(View.GONE);
-                                        Toast.makeText(requireContext(), "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                        Toast.makeText(requireContext(),
+                                                getString(R.string.failed_prefix, e.getMessage()), Toast.LENGTH_LONG).show();
                                     }
                                 });
                             }

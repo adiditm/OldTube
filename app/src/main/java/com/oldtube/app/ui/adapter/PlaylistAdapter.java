@@ -61,8 +61,11 @@ public class PlaylistAdapter extends RecyclerView.Adapter<PlaylistAdapter.VH> {
     public void onBindViewHolder(@NonNull final VH h, int position) {
         final PlaylistModel pm = items.get(position);
         h.tvTitle.setText(pm.title);
-        String badge = pm.isGooglePlaylist ? "YouTube Google" : "Lokal Perangkat";
-        String countText = pm.itemCount >= 0 ? (pm.itemCount + " video") : "Otomatis";
+        String badge = h.itemView.getContext().getString(
+                pm.isGooglePlaylist ? R.string.playlist_badge_google : R.string.playlist_badge_local);
+        String countText = pm.itemCount >= 0
+                ? h.itemView.getContext().getString(R.string.playlist_count_videos, pm.itemCount)
+                : h.itemView.getContext().getString(R.string.playlist_count_auto);
         h.tvSubtitle.setText(badge + " • " + countText);
 
         if (pm.thumbnailUrl != null && !pm.thumbnailUrl.isEmpty()) {

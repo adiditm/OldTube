@@ -18,11 +18,16 @@ public class AuthPrefs {
     private static final String KEY_REFRESH_TOKEN = "refresh_token";
     private static final String KEY_EXPIRES_AT = "expires_at";
 
+    public static final String AUDIO_LANG_ORIGINAL = "original";
+    public static final String AUDIO_LANG_ID = "id";
+    public static final String AUDIO_LANG_EN = "en";
+
     private static final String KEY_USER_NAME = "user_name";
     private static final String KEY_USER_EMAIL = "user_email";
     private static final String KEY_USER_AVATAR = "user_avatar";
     private static final String KEY_HISTORY_PAUSED = "history_paused";
     private static final String KEY_PREFERRED_QUALITY = "preferred_quality";
+    private static final String KEY_PREFERRED_AUDIO_LANG = "preferred_audio_lang";
 
     private final SharedPreferences prefs;
 
@@ -32,6 +37,11 @@ public class AuthPrefs {
 
     public String getClientId() {
         String saved = prefs.getString(KEY_CLIENT_ID, "");
+        if (saved.contains("@")) {
+            // Clear mistakenly entered email/password
+            prefs.edit().remove(KEY_CLIENT_ID).remove(KEY_CLIENT_SECRET).apply();
+            return "";
+        }
         if (!saved.isEmpty()) return saved;
         return BuildConfig.DEFAULT_OAUTH_CLIENT_ID != null ? BuildConfig.DEFAULT_OAUTH_CLIENT_ID : "";
     }
@@ -43,9 +53,15 @@ public class AuthPrefs {
     }
 
     public void saveOAuthClient(String clientId, String clientSecret) {
+        String id = clientId != null ? clientId.trim() : "";
+        String secret = clientSecret != null ? clientSecret.trim() : "";
+        if (id.contains("@")) {
+            id = "";
+            secret = "";
+        }
         prefs.edit()
-                .putString(KEY_CLIENT_ID, clientId != null ? clientId.trim() : "")
-                .putString(KEY_CLIENT_SECRET, clientSecret != null ? clientSecret.trim() : "")
+                .putString(KEY_CLIENT_ID, id)
+                .putString(KEY_CLIENT_SECRET, secret)
                 .apply();
     }
 
@@ -129,5 +145,14 @@ public class AuthPrefs {
 
     public void setPreferredQualityHeight(int height) {
         prefs.edit().putInt(KEY_PREFERRED_QUALITY, height).apply();
+    }
+
+    public String getPreferredAudioLang() {
+        return prefs.getString(KEY_PREFERRED_AUDIO_LANG, AUDIO_LANG_ORIGINAL);
+    }
+
+    public void setPreferredAudioLang(String lang) {
+        prefs.edit().putString(KEY_PREFERRED_AUDIO_LANG,
+                lang != null && !lang.isEmpty() ? lang : AUDIO_LANG_ORIGINAL).apply();
     }
 }

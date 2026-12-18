@@ -158,9 +158,9 @@ public class MainActivity extends AppCompatActivity implements AccountFragment.A
     private void updateAccountBadge() {
         if (authPrefs.isLoggedIn()) {
             String name = authPrefs.getUserName();
-            tvAccountBadge.setText(!name.isEmpty() ? name : "Google Aktif");
+            tvAccountBadge.setText(!name.isEmpty() ? name : getString(R.string.account_google_active));
         } else {
-            tvAccountBadge.setText("Masuk");
+            tvAccountBadge.setText(R.string.action_sign_in);
         }
     }
 
@@ -169,6 +169,9 @@ public class MainActivity extends AppCompatActivity implements AccountFragment.A
         updateAccountBadge();
         if (playlistsFragment != null) {
             playlistsFragment.reload();
+        }
+        if (homeFragment != null) {
+            homeFragment.refreshOnAuthChanged();
         }
     }
 }

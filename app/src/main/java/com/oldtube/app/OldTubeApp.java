@@ -19,6 +19,7 @@ import org.schabi.newpipe.extractor.localization.Localization;
 
 import java.io.InputStream;
 import java.security.Security;
+import java.util.Locale;
 
 /**
  * Application entry point optimized for Android 4.4 KitKat (API 19).
@@ -59,14 +60,26 @@ public class OldTubeApp extends MultiDexApplication {
             Log.w(TAG, "Failed to register Glide OkHttp loader", t);
         }
 
+        Locale sysLoc = Locale.getDefault();
+        String country = (sysLoc.getCountry() != null && !sysLoc.getCountry().isEmpty())
+                ? sysLoc.getCountry()
+                : "US";
         NewPipe.init(
                 new OkHttpDownloader(NetworkClient.getClient()),
-                new Localization("id", "ID"),
-                new ContentCountry("ID")
+                new Localization("en", country),
+                new ContentCountry(country)
         );
     }
 
     public static OldTubeApp getInstance() {
         return instance;
+    }
+
+    public static String str(int resId) {
+        return instance != null ? instance.getString(resId) : "";
+    }
+
+    public static String str(int resId, Object... args) {
+        return instance != null ? instance.getString(resId, args) : "";
     }
 }

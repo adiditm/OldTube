@@ -20,7 +20,7 @@
             android:layout_width="54dp"
             android:layout_height="54dp"
             android:background="#262628"
-            android:contentDescription="Sampul Lagu"
+            android:contentDescription="@string/cd_spotify_cover"
             android:scaleType="centerCrop" />
 
         <LinearLayout
@@ -65,7 +65,7 @@
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Opsi Lagu"
+            android:contentDescription="@string/cd_spotify_options"
             app:srcCompat="@drawable/ic_more" />
     </LinearLayout>
 </androidx.cardview.widget.CardView>

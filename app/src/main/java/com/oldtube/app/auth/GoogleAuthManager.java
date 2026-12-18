@@ -2,6 +2,8 @@ package com.oldtube.app.auth;
 
 import android.content.Context;
 
+import com.oldtube.app.OldTubeApp;
+import com.oldtube.app.R;
 import com.oldtube.app.net.NetworkClient;
 
 import org.json.JSONObject;
@@ -75,7 +77,7 @@ public class GoogleAuthManager {
     public DeviceCodeResult requestDeviceCode() throws Exception {
         String clientId = prefs.getClientId();
         if (clientId.isEmpty()) {
-            throw new IllegalStateException("Client ID OAuth belum diatur.");
+            throw new IllegalStateException(OldTubeApp.str(R.string.error_google_oauth_not_set));
         }
 
         FormBody body = new FormBody.Builder()
@@ -93,7 +95,7 @@ public class GoogleAuthManager {
             JSONObject json = new JSONObject(raw);
             if (!resp.isSuccessful()) {
                 String desc = json.optString("error_description", json.optString("error", "HTTP " + resp.code()));
-                throw new IOException("Gagal meminta kode login: " + desc);
+                throw new IOException(OldTubeApp.str(R.string.error_google_device_code, desc));
             }
 
             String verificationUrl = json.optString("verification_url",
@@ -144,9 +146,9 @@ public class GoogleAuthManager {
                 case "slow_down":
                     return new PollResult(PollStatus.SLOW_DOWN, null);
                 case "expired_token":
-                    return new PollResult(PollStatus.EXPIRED, "Kode kedaluwarsa, silakan coba lagi.");
+                    return new PollResult(PollStatus.EXPIRED, OldTubeApp.str(R.string.error_google_code_expired));
                 case "access_denied":
-                    return new PollResult(PollStatus.DENIED, "Akses ditolak oleh pengguna.");
+                    return new PollResult(PollStatus.DENIED, OldTubeApp.str(R.string.error_google_access_denied));
                 default:
                     String desc = json.optString("error_description", err);
                     return new PollResult(PollStatus.ERROR, desc);
@@ -197,7 +199,7 @@ public class GoogleAuthManager {
                 prefs.saveTokens(newAccess, refreshToken, expiresIn);
                 return newAccess;
             } catch (Exception e) {
-                throw new IOException("Gagal membaca token refresh", e);
+                throw new IOException(OldTubeApp.str(R.string.error_google_refresh_token), e);
             }
         }
     }
@@ -213,7 +215,7 @@ public class GoogleAuthManager {
             if (resp.isSuccessful() && resp.body() != null) {
                 JSONObject json = new JSONObject(resp.body().string());
                 prefs.saveUserProfile(
-                        json.optString("name", "Pengguna Google"),
+                        json.optString("name", OldTubeApp.str(R.string.default_google_user)),
                         json.optString("email", ""),
                         json.optString("picture", "")
                 );

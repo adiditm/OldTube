@@ -15,7 +15,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Riwayat Tontonan"
+            android:text="@string/history_header"
             android:textColor="@color/text_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -25,7 +25,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginRight="10dp"
-            android:text="Jeda"
+            android:text="@string/switch_pause"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
@@ -36,7 +36,7 @@
             android:background="@drawable/bg_btn_dark"
             android:paddingLeft="12dp"
             android:paddingRight="12dp"
-            android:text="Hapus Semua"
+            android:text="@string/btn_clear_all"
             android:textAllCaps="false"
             android:textColor="@color/text_primary"
             android:textSize="12sp" />
@@ -59,7 +59,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:text="Belum ada video yang ditonton.\nVideo yang Anda putar akan muncul di sini."
+            android:text="@string/history_empty"
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
             android:visibility="gone" />

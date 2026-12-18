@@ -4,6 +4,8 @@ import android.content.Context;
 import android.net.Uri;
 import android.util.Base64;
 
+import com.oldtube.app.OldTubeApp;
+import com.oldtube.app.R;
 import com.oldtube.app.net.NetworkClient;
 
 import org.json.JSONArray;
@@ -33,6 +35,7 @@ public class SpotifyAuthManager {
     private static final String SCOPES =
             "user-read-private user-read-email " +
             "playlist-read-private playlist-read-collaborative " +
+            "playlist-modify-public playlist-modify-private " +
             "user-library-read " +
             "user-read-playback-state user-modify-playback-state user-read-currently-playing";
 
@@ -47,7 +50,7 @@ public class SpotifyAuthManager {
     public String buildAuthorizeUrl() throws Exception {
         String clientId = prefs.getClientId();
         if (clientId.isEmpty()) {
-            throw new IllegalStateException("Client ID Spotify belum diisi.");
+            throw new IllegalStateException(OldTubeApp.str(R.string.error_spotify_client_id_empty));
         }
         String verifier = generateCodeVerifier();
         prefs.saveCodeVerifier(verifier);
@@ -67,12 +70,12 @@ public class SpotifyAuthManager {
     public void exchangeCodeOrUrl(String codeOrUrl) throws Exception {
         String code = extractCode(codeOrUrl);
         if (code.isEmpty()) {
-            throw new IOException("Kode otorisasi Spotify tidak ditemukan.");
+            throw new IOException(OldTubeApp.str(R.string.error_spotify_code_missing));
         }
         String clientId = prefs.getClientId();
         String verifier = prefs.getCodeVerifier();
         if (clientId.isEmpty() || verifier.isEmpty()) {
-            throw new IllegalStateException("Sesi PKCE belum dimulai. Tekan tombol Login Spotify terlebih dahulu.");
+            throw new IllegalStateException(OldTubeApp.str(R.string.error_spotify_pkce_not_started));
         }
 
         FormBody body = new FormBody.Builder()
@@ -93,7 +96,7 @@ public class SpotifyAuthManager {
             JSONObject json = new JSONObject(raw);
             if (!resp.isSuccessful() || !json.has("access_token")) {
                 String msg = json.optString("error_description", json.optString("error", "HTTP " + resp.code()));
-                throw new IOException("Gagal login Spotify: " + msg);
+                throw new IOException(OldTubeApp.str(R.string.error_spotify_login_failed, msg));
             }
             prefs.saveTokens(
                     json.getString("access_token"),
@@ -138,7 +141,7 @@ public class SpotifyAuthManager {
                 prefs.saveTokens(newAccess, newRefresh, json.optLong("expires_in", 3600L));
                 return newAccess;
             } catch (Exception e) {
-                throw new IOException("Gagal refresh token Spotify", e);
+                throw new IOException(OldTubeApp.str(R.string.error_spotify_refresh), e);
             }
         }
     }
@@ -153,7 +156,8 @@ public class SpotifyAuthManager {
         try (Response resp = client.newCall(req).execute()) {
             if (resp.isSuccessful() && resp.body() != null) {
                 JSONObject json = new JSONObject(resp.body().string());
-                String name = json.optString("display_name", json.optString("id", "Pengguna Spotify"));
+                String name = json.optString("display_name",
+                        json.optString("id", OldTubeApp.str(R.string.default_spotify_user)));
                 String product = json.optString("product", "free");
                 String avatar = "";
                 JSONArray imgs = json.optJSONArray("images");

@@ -200,7 +200,7 @@ public class SpotifyFragment extends Fragment {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)));
                 } catch (Exception e) {
-                    Toast.makeText(requireContext(), "Tidak ada browser. Gunakan Login via HP (QR).", Toast.LENGTH_LONG).show();
+                    Toast.makeText(requireContext(), R.string.toast_no_browser, Toast.LENGTH_LONG).show();
                 }
             }
         });
@@ -224,8 +224,9 @@ public class SpotifyFragment extends Fragment {
                 if (lastAuthUrl.isEmpty()) return;
                 ClipboardManager cm = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Spotify Auth URL", lastAuthUrl));
-                    Toast.makeText(requireContext(), "URL Login Spotify disalin!", Toast.LENGTH_SHORT).show();
+                    cm.setPrimaryClip(ClipData.newPlainText(
+                            getString(R.string.label_spotify_auth_url), lastAuthUrl));
+                    Toast.makeText(requireContext(), R.string.toast_spotify_url_copied, Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -321,35 +322,43 @@ public class SpotifyFragment extends Fragment {
 
     private String prepareAuthUrl() {
         String clientId = etClientId.getText().toString().trim();
+        if (clientId.contains("@")) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.dialog_not_email_spotify_title)
+                    .setMessage(R.string.dialog_not_email_spotify_msg)
+                    .setPositiveButton(R.string.action_ok, null)
+                    .show();
+            return null;
+        }
         prefs.saveClientId(clientId);
         if (clientId.isEmpty()) {
-            Toast.makeText(requireContext(), "Masukkan Spotify Client ID terlebih dahulu.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.toast_enter_spotify_client_id, Toast.LENGTH_SHORT).show();
             return null;
         }
         try {
             lastAuthUrl = authManager.buildAuthorizeUrl();
             return lastAuthUrl;
         } catch (Exception e) {
-            Toast.makeText(requireContext(), "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(requireContext(), getString(R.string.error_prefix, e.getMessage()), Toast.LENGTH_LONG).show();
             return null;
         }
     }
 
     private void showPasteCallbackDialog() {
         final EditText input = new EditText(requireContext());
-        input.setHint("oldtube://spotify-callback?code=...");
+        input.setHint(R.string.hint_spotify_callback);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
 
         new AlertDialog.Builder(requireContext())
-                .setTitle("Tempel URL Callback / Kode Spotify")
+                .setTitle(R.string.dialog_paste_callback_title)
                 .setView(input)
-                .setPositiveButton("Hubungkan", new DialogInterface.OnClickListener() {
+                .setPositiveButton(R.string.action_connect, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         handleCallbackInput(input.getText().toString().trim());
                     }
                 })
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(R.string.action_cancel, null)
                 .show();
     }
 
@@ -357,7 +366,8 @@ public class SpotifyFragment extends Fragment {
         if (uri == null) return;
         String error = uri.getQueryParameter("error");
         if (error != null && !error.isEmpty()) {
-            Toast.makeText(requireContext(), "Login Spotify dibatalkan: " + error, Toast.LENGTH_LONG).show();
+            Toast.makeText(requireContext(),
+                    getString(R.string.toast_spotify_cancelled, error), Toast.LENGTH_LONG).show();
             return;
         }
         handleCallbackInput(uri.toString());
@@ -365,7 +375,7 @@ public class SpotifyFragment extends Fragment {
 
     private void handleCallbackInput(final String codeOrUrl) {
         if (codeOrUrl.isEmpty()) return;
-        Toast.makeText(requireContext(), "Menghubungkan akun Spotify...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(requireContext(), R.string.toast_connecting_spotify, Toast.LENGTH_SHORT).show();
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -377,7 +387,7 @@ public class SpotifyFragment extends Fragment {
                             if (!isAdded()) return;
                             cardQr.setVisibility(View.GONE);
                             refreshAuthUi();
-                            Toast.makeText(requireContext(), "Spotify berhasil terhubung!", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(requireContext(), R.string.toast_spotify_connected, Toast.LENGTH_SHORT).show();
                         }
                     });
                 } catch (final Exception e) {
@@ -385,7 +395,8 @@ public class SpotifyFragment extends Fragment {
                         @Override
                         public void run() {
                             if (!isAdded()) return;
-                            Toast.makeText(requireContext(), "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(requireContext(),
+                                    getString(R.string.failed_prefix, e.getMessage()), Toast.LENGTH_LONG).show();
                         }
                     });
                 }
@@ -407,11 +418,11 @@ public class SpotifyFragment extends Fragment {
             String name = prefs.getUserName();
             String prod = prefs.getUserProduct();
             tvUser.setText((!name.isEmpty() ? name : "Spotify") + " (" + prod + ")");
-            btnTabPlaylists.setText("Playlist Saya");
+            btnTabPlaylists.setText(R.string.tab_spotify_my_playlists);
             loadMyPlaylists();
         } else {
-            tvUser.setText("Spotify Publik (Tanpa Login)");
-            btnTabPlaylists.setText("Top 50 Indo");
+            tvUser.setText(R.string.spotify_public_header);
+            btnTabPlaylists.setText(R.string.tab_spotify_top50_indo);
             loadPublicPlaylists();
         }
     }
@@ -452,7 +463,7 @@ public class SpotifyFragment extends Fragment {
                             progressBar.setVisibility(View.GONE);
                             playlistAdapter.setItems(list);
                             tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
-                            tvEmpty.setText("Belum ada playlist Spotify.");
+                            tvEmpty.setText(R.string.empty_spotify_playlists);
                         }
                     });
                 } catch (final Exception e) {
@@ -485,7 +496,7 @@ public class SpotifyFragment extends Fragment {
                             trackAdapter.setItems(list);
                             btnPlayAll.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
                             tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
-                            tvEmpty.setText("Belum ada lagu yang disukai.");
+                            tvEmpty.setText(R.string.empty_spotify_liked);
                         }
                     });
                 } catch (final Exception e) {
@@ -519,7 +530,7 @@ public class SpotifyFragment extends Fragment {
                             trackAdapter.setItems(list);
                             btnPlayAll.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
                             tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
-                            tvEmpty.setText("Playlist kosong.");
+                            tvEmpty.setText(R.string.empty_spotify_playlist);
                         }
                     });
                 } catch (final Exception e) {
@@ -551,7 +562,7 @@ public class SpotifyFragment extends Fragment {
                             trackAdapter.setItems(col.tracks);
                             btnPlayAll.setVisibility(col.tracks.isEmpty() ? View.GONE : View.VISIBLE);
                             tvEmpty.setVisibility(col.tracks.isEmpty() ? View.VISIBLE : View.GONE);
-                            tvEmpty.setText("Tidak ada lagu ditemukan.");
+                            tvEmpty.setText(R.string.empty_spotify_no_songs);
                         }
                     });
                 } catch (final Exception e) {
@@ -579,7 +590,7 @@ public class SpotifyFragment extends Fragment {
         btnTabPlaylists.setBackgroundResource(R.drawable.bg_btn_dark);
         btnTabLiked.setBackgroundResource(R.drawable.bg_btn_dark);
         llPlaylistBar.setVisibility(View.VISIBLE);
-        tvPlaylistName.setText("Hasil: " + input);
+        tvPlaylistName.setText(getString(R.string.header_spotify_results, input));
         rvContent.setAdapter(trackAdapter);
         progressBar.setVisibility(View.VISIBLE);
         tvEmpty.setVisibility(View.GONE);
@@ -599,7 +610,7 @@ public class SpotifyFragment extends Fragment {
                             trackAdapter.setItems(list);
                             btnPlayAll.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
                             tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
-                            tvEmpty.setText("Lagu tidak ditemukan.");
+                            tvEmpty.setText(R.string.empty_spotify_song_not_found);
                         }
                     });
                 } catch (final Exception e) {
@@ -612,7 +623,7 @@ public class SpotifyFragment extends Fragment {
     private void openSpotifyPublicLink(final String urlOrUri) {
         showingPublicMode = true;
         llPlaylistBar.setVisibility(View.VISIBLE);
-        tvPlaylistName.setText("Memuat tautan Spotify...");
+        tvPlaylistName.setText(R.string.header_loading_spotify_link);
         rvContent.setAdapter(trackAdapter);
         progressBar.setVisibility(View.VISIBLE);
         tvEmpty.setVisibility(View.GONE);
@@ -632,7 +643,7 @@ public class SpotifyFragment extends Fragment {
                             trackAdapter.setItems(col.tracks);
                             btnPlayAll.setVisibility(col.tracks.isEmpty() ? View.GONE : View.VISIBLE);
                             tvEmpty.setVisibility(col.tracks.isEmpty() ? View.VISIBLE : View.GONE);
-                            tvEmpty.setText("Lagu tidak ditemukan pada link tersebut.");
+                            tvEmpty.setText(R.string.empty_spotify_link_no_songs);
                         }
                     });
                 } catch (final Exception e) {
@@ -654,28 +665,33 @@ public class SpotifyFragment extends Fragment {
 
     private void showTrackActions(final SpotifyTrack track, final int position) {
         final List<String> opts = new ArrayList<>();
-        opts.add("Putar Lagu Penuh di Tablet");
+        final List<Integer> actionIds = new ArrayList<>();
+        opts.add(getString(R.string.action_sp_play_full));
+        actionIds.add(0);
         final boolean hasPreview = track.previewUrl != null && !track.previewUrl.isEmpty();
         if (hasPreview) {
-            opts.add("Putar Preview 30 Detik (MP3 Spotify)");
+            opts.add(getString(R.string.action_sp_play_preview));
+            actionIds.add(1);
         }
         final boolean hasConnect = prefs.isLoggedIn() && track.uri != null && !track.uri.isEmpty();
         if (hasConnect) {
-            opts.add("Putar di Perangkat Spotify Connect");
+            opts.add(getString(R.string.action_sp_play_connect));
+            actionIds.add(2);
         }
-        opts.add("Simpan ke Playlist OldTube");
+        opts.add(getString(R.string.action_sp_add_playlist));
+        actionIds.add(3);
 
         new AlertDialog.Builder(requireContext())
                 .setTitle(track.title + (track.artist != null && !track.artist.isEmpty() ? " — " + track.artist : ""))
                 .setItems(opts.toArray(new CharSequence[0]), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        String chosen = opts.get(which);
-                        if (chosen.startsWith("Putar Lagu Penuh")) {
+                        int action = actionIds.get(which);
+                        if (action == 0) {
                             playTracksInTablet(trackAdapter.getItems(), position);
-                        } else if (chosen.startsWith("Putar Preview")) {
+                        } else if (action == 1) {
                             PlayerActivity.start(requireContext(), track.toPreviewVideoItem());
-                        } else if (chosen.startsWith("Putar di Perangkat")) {
+                        } else if (action == 2) {
                             playTrackOnSpotifyConnect(track);
                         } else {
                             PlaylistPickerDialog.show(requireContext(), track.toAudioBridgeVideoItem());
@@ -697,7 +713,7 @@ public class SpotifyFragment extends Fragment {
                             public void run() {
                                 if (!isAdded()) return;
                                 Toast.makeText(requireContext(),
-                                        "Tidak ada perangkat Spotify aktif. Buka Spotify di HP/PC lain atau pilih 'Putar Lagu Penuh di Tablet'.",
+                                        R.string.toast_no_connect_devices,
                                         Toast.LENGTH_LONG).show();
                             }
                         });
@@ -715,7 +731,8 @@ public class SpotifyFragment extends Fragment {
                         @Override
                         public void run() {
                             if (!isAdded()) return;
-                            Toast.makeText(requireContext(), "Memutar di Spotify Connect: " + track.title, Toast.LENGTH_SHORT).show();
+                            Toast.makeText(requireContext(),
+                                    getString(R.string.toast_playing_connect, track.title), Toast.LENGTH_SHORT).show();
                         }
                     });
                 } catch (final Exception e) {
@@ -738,36 +755,36 @@ public class SpotifyFragment extends Fragment {
                             if (!isAdded()) return;
                             StringBuilder msg = new StringBuilder();
                             if (state != null && state.trackTitle != null) {
-                                msg.append(state.isPlaying ? "Sedang diputar: " : "Dijeda: ")
+                                msg.append(getString(state.isPlaying ? R.string.connect_now_playing : R.string.connect_paused))
                                         .append(state.trackTitle).append(" — ").append(state.artistName)
-                                        .append("\nPerangkat: ").append(state.deviceName).append("\n\n");
+                                        .append(getString(R.string.connect_device_line, state.deviceName));
                             } else {
-                                msg.append("Tidak ada lagu aktif di Spotify Connect.\n\n");
+                                msg.append(getString(R.string.connect_no_active_track));
                             }
                             if (devices.isEmpty()) {
-                                msg.append("Tidak ada perangkat Spotify aktif terdeteksi (butuh Spotify Premium & aplikasi Spotify terbuka di HP/PC/Speaker).");
+                                msg.append(getString(R.string.connect_no_devices));
                             } else {
-                                msg.append("Perangkat tersedia:\n");
+                                msg.append(getString(R.string.connect_devices_header));
                                 for (SpotifyDevice d : devices) {
                                     msg.append("• ").append(d.name).append(" (").append(d.type).append(")")
-                                            .append(d.isActive ? " [Aktif]" : "").append("\n");
+                                            .append(d.isActive ? getString(R.string.connect_device_active) : "").append("\n");
                                 }
                             }
 
                             AlertDialog.Builder b = new AlertDialog.Builder(requireContext())
-                                    .setTitle("Spotify Connect Remote")
+                                    .setTitle(R.string.dialog_spotify_connect_title)
                                     .setMessage(msg.toString())
-                                    .setNegativeButton("Tutup", null);
+                                    .setNegativeButton(R.string.action_close, null);
 
                             if (!devices.isEmpty()) {
                                 final boolean isPlaying = state != null && state.isPlaying;
-                                b.setPositiveButton(isPlaying ? "Pause" : "Play", new DialogInterface.OnClickListener() {
+                                b.setPositiveButton(isPlaying ? R.string.btn_pause : R.string.btn_play, new DialogInterface.OnClickListener() {
                                     @Override
                                     public void onClick(DialogInterface dialog, int which) {
                                         sendRemoteCmd("PUT", isPlaying ? "pause" : "play");
                                     }
                                 });
-                                b.setNeutralButton("Next ⏭", new DialogInterface.OnClickListener() {
+                                b.setNeutralButton(R.string.btn_next_symbol, new DialogInterface.OnClickListener() {
                                     @Override
                                     public void onClick(DialogInterface dialog, int which) {
                                         sendRemoteCmd("POST", "next");
@@ -803,7 +820,8 @@ public class SpotifyFragment extends Fragment {
             public void run() {
                 if (!isAdded()) return;
                 progressBar.setVisibility(View.GONE);
-                Toast.makeText(requireContext(), "Error Spotify: " + msg, Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(),
+                        getString(R.string.error_spotify_prefix, msg), Toast.LENGTH_LONG).show();
             }
         });
     }

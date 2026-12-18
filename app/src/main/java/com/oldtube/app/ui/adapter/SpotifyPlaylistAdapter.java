@@ -59,7 +59,8 @@ public class SpotifyPlaylistAdapter extends RecyclerView.Adapter<SpotifyPlaylist
         final SpotifyPlaylist pl = items.get(position);
         h.tvTitle.setText(pl.name);
         String owner = (pl.ownerName != null && !pl.ownerName.isEmpty()) ? (pl.ownerName + " • ") : "";
-        h.tvSubtitle.setText("Spotify • " + owner + pl.trackCount + " lagu");
+        h.tvSubtitle.setText(h.itemView.getContext().getString(
+                R.string.spotify_playlist_sub, owner, pl.trackCount));
         h.btnDelete.setVisibility(View.GONE);
 
         if (pl.imageUrl != null && !pl.imageUrl.isEmpty()) {

@@ -26,7 +26,7 @@
                 android:id="@+id/iv_user_avatar"
                 android:layout_width="56dp"
                 android:layout_height="56dp"
-                android:contentDescription="Foto Profil"
+                android:contentDescription="@string/cd_profile_photo"
                 app:srcCompat="@drawable/ic_account" />
 
             <LinearLayout
@@ -40,7 +40,7 @@
                     android:id="@+id/tv_user_name"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pengguna Google"
+                    android:text="@string/default_google_user"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -61,7 +61,7 @@
                 android:background="@drawable/bg_btn_dark"
                 android:paddingLeft="14dp"
                 android:paddingRight="14dp"
-                android:text="Keluar"
+                android:text="@string/action_logout"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
         </LinearLayout>
@@ -78,7 +78,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Login Akun Google (Android 4.4)"
+                android:text="@string/google_login_title"
                 android:textColor="@color/text_primary"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -87,7 +87,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Karena WebView Android 4.4 diblokir Google, OldTube memakai Google Device Login (OAuth 2.0 untuk TV &amp; Limited Input). Buat OAuth Client ID bertipe 'TVs and Limited Input devices' di Google Cloud Console lalu aktifkan YouTube Data API v3."
+                android:text="@string/google_login_notice"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
@@ -97,7 +97,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_search_box"
-                android:hint="Google OAuth Client ID (xxx.apps.googleusercontent.com)"
+                android:hint="@string/hint_oauth_client_id"
                 android:inputType="textNoSuggestions"
                 android:padding="10dp"
                 android:textColor="@color/text_primary"
@@ -110,7 +110,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_search_box"
-                android:hint="Google OAuth Client Secret"
+                android:hint="@string/hint_oauth_client_secret"
                 android:inputType="textNoSuggestions"
                 android:padding="10dp"
                 android:textColor="@color/text_primary"
@@ -130,7 +130,7 @@
                     android:layout_marginRight="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_btn_dark"
-                    android:text="Simpan"
+                    android:text="@string/action_save"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
@@ -141,7 +141,7 @@
                     android:layout_height="40dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_btn_dark"
-                    android:text="Tempel JSON OAuth"
+                    android:text="@string/btn_paste_oauth_json"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
@@ -153,7 +153,7 @@
                 android:layout_height="46dp"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_btn_red"
-                android:text="Login dengan Google"
+                android:text="@string/btn_login_google"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
@@ -176,7 +176,7 @@
                 android:id="@+id/tv_verification_url"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="https://www.google.com/device"
+                android:text="@string/google_device_url"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -191,7 +191,7 @@
                 android:paddingTop="10dp"
                 android:paddingRight="20dp"
                 android:paddingBottom="10dp"
-                android:text="----"
+                android:text="@string/placeholder_code"
                 android:textColor="@color/accent_red"
                 android:textIsSelectable="true"
                 android:textSize="26sp"
@@ -203,7 +203,7 @@
                 android:layout_height="170dp"
                 android:layout_marginTop="12dp"
                 android:background="#FFFFFF"
-                android:contentDescription="QR Code Login Google"
+                android:contentDescription="@string/cd_qr_google"
                 android:padding="6dp" />
 
             <TextView
@@ -234,7 +234,7 @@
                     android:layout_marginRight="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_btn_dark"
-                    android:text="Salin Kode"
+                    android:text="@string/btn_copy_code"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary" />
 
@@ -244,13 +244,13 @@
                     android:layout_height="40dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_btn_dark"
-                    android:text="Batal"
+                    android:text="@string/action_cancel"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- KitKat Player Optimization Settings -->
+        <!-- YouTube Video & Audio Preferences -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -262,7 +262,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Optimasi Pemutar Tablet KitKat (4.4)"
+                android:text="@string/yt_prefs_title"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -270,8 +270,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Kualitas default (H.264 disarankan untuk tablet lama agar lancar dan hemat RAM):"
+                android:layout_marginTop="6dp"
+                android:text="@string/yt_prefs_quality_desc"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
@@ -279,7 +279,7 @@
                 android:id="@+id/rg_default_quality"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 android:orientation="horizontal">
 
                 <RadioButton
@@ -287,7 +287,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginRight="14dp"
-                    android:text="360p (Ringan)"
+                    android:text="@string/rb_360p"
                     android:textColor="@color/text_primary" />
 
                 <RadioButton
@@ -295,14 +295,51 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginRight="14dp"
-                    android:text="480p (Seimbang)"
+                    android:text="@string/rb_480p"
                     android:textColor="@color/text_primary" />
 
                 <RadioButton
                     android:id="@+id/rb_720p"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="720p HD"
+                    android:text="@string/rb_720p"
+                    android:textColor="@color/text_primary" />
+            </RadioGroup>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/yt_prefs_audio_desc"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <RadioGroup
+                android:id="@+id/rg_default_audio_lang"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical">
+
+                <RadioButton
+                    android:id="@+id/rb_audio_original"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/rb_audio_original"
+                    android:textColor="@color/text_primary" />
+
+                <RadioButton
+                    android:id="@+id/rb_audio_id"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/rb_audio_id"
+                    android:textColor="@color/text_primary" />
+
+                <RadioButton
+                    android:id="@+id/rb_audio_en"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/rb_audio_en"
                     android:textColor="@color/text_primary" />
             </RadioGroup>
         </LinearLayout>

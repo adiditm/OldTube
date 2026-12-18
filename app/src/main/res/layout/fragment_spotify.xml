@@ -28,7 +28,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Spotify Publik (Tanpa Login)"
+                android:text="@string/spotify_public_header"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -40,7 +40,7 @@
                 android:background="@drawable/bg_btn_spotify"
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
-                android:text="Login Akun"
+                android:text="@string/btn_login_account"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
@@ -54,7 +54,7 @@
                 android:background="@drawable/bg_btn_spotify"
                 android:paddingLeft="10dp"
                 android:paddingRight="10dp"
-                android:text="Connect"
+                android:text="@string/action_connect"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
@@ -67,7 +67,7 @@
                 android:background="@drawable/bg_btn_dark"
                 android:paddingLeft="10dp"
                 android:paddingRight="10dp"
-                android:text="Keluar"
+                android:text="@string/action_logout"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
@@ -91,7 +91,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@null"
-                android:hint="Cari lagu/artis atau tempel link open.spotify.com..."
+                android:hint="@string/hint_spotify_search"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
@@ -105,7 +105,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Cari Spotify"
+                android:contentDescription="@string/cd_search_spotify"
                 app:srcCompat="@drawable/ic_search" />
         </LinearLayout>
 
@@ -123,7 +123,7 @@
                 android:layout_marginRight="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_spotify"
-                android:text="Populer Publik"
+                android:text="@string/tab_spotify_public"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp" />
@@ -135,7 +135,7 @@
                 android:layout_marginRight="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_dark"
-                android:text="Top 50 Indo"
+                android:text="@string/tab_spotify_top50_indo"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp" />
@@ -147,7 +147,7 @@
                 android:layout_marginRight="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_dark"
-                android:text="Lagu Disukai"
+                android:text="@string/tab_spotify_liked"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
@@ -160,7 +160,7 @@
                 android:background="@drawable/bg_btn_red"
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
-                android:text="▶ Putar Semua"
+                android:text="@string/btn_play_all"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp"
@@ -184,7 +184,7 @@
                 android:background="@drawable/bg_btn_dark"
                 android:paddingLeft="10dp"
                 android:paddingRight="10dp"
-                android:text="← Daftar"
+                android:text="@string/btn_back_list"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp" />
@@ -253,7 +253,7 @@
                 android:background="@drawable/bg_btn_dark"
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
-                android:text="← Kembali ke Mode Tanpa Login"
+                android:text="@string/btn_back_no_login"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp" />
@@ -268,7 +268,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Login Akun Spotify (Opsional)"
+                    android:text="@string/spotify_login_title"
                     android:textColor="@color/text_primary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -277,7 +277,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Login diperlukan jika ingin membuka Playlist Pribadi, Lagu Disukai, atau mengontrol Spotify Connect. Buat App di developer.spotify.com/dashboard dengan Redirect URI:\noldtube://spotify-callback"
+                    android:text="@string/spotify_login_desc"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -287,7 +287,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_search_box"
-                    android:hint="Spotify Client ID"
+                    android:hint="@string/hint_spotify_client_id"
                     android:inputType="textNoSuggestions"
                     android:padding="10dp"
                     android:textColor="@color/text_primary"
@@ -307,7 +307,7 @@
                         android:layout_marginRight="8dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_btn_spotify"
-                        android:text="Login via Browser"
+                        android:text="@string/btn_login_browser"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
@@ -319,7 +319,7 @@
                         android:layout_height="44dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_btn_dark"
-                        android:text="Login via HP (QR)"
+                        android:text="@string/btn_login_qr"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp" />
@@ -331,7 +331,7 @@
                     android:layout_height="40dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_btn_dark"
-                    android:text="Tempel URL Callback / Kode Otorisasi"
+                    android:text="@string/btn_paste_callback"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
@@ -352,7 +352,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Scan QR di HP lain jika browser tablet gagal login:"
+                    android:text="@string/spotify_qr_hint"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -362,7 +362,7 @@
                     android:layout_height="170dp"
                     android:layout_marginTop="10dp"
                     android:background="#FFFFFF"
-                    android:contentDescription="QR Login Spotify"
+                    android:contentDescription="@string/cd_spotify_qr"
                     android:padding="6dp" />
 
                 <Button
@@ -373,7 +373,7 @@
                     android:background="@drawable/bg_btn_dark"
                     android:paddingLeft="14dp"
                     android:paddingRight="14dp"
-                    android:text="Salin URL Login"
+                    android:text="@string/btn_copy_login_url"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp" />

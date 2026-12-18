@@ -31,6 +31,8 @@ public class SpotifyTrack implements Serializable {
         item.thumbnailUrl = albumArtUrl != null ? albumArtUrl : "";
         item.durationSec = durationMs / 1000L;
         item.preferAudioOnly = true;
+        item.isSpotifySource = true;
+        item.spotifyUri = uri != null ? uri : "";
         return item;
     }
 
@@ -42,6 +44,8 @@ public class SpotifyTrack implements Serializable {
         item.thumbnailUrl = albumArtUrl != null ? albumArtUrl : "";
         item.durationSec = 30L;
         item.preferAudioOnly = true;
+        item.isSpotifySource = true;
+        item.spotifyUri = uri != null ? uri : "";
         item.directAudioUrl = previewUrl;
         return item;
     }

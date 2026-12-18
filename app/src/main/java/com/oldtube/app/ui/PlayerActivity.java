@@ -43,10 +43,13 @@ import com.google.android.exoplayer2.ui.PlayerView;
 import com.oldtube.app.R;
 import com.oldtube.app.auth.AuthPrefs;
 import com.oldtube.app.db.OldTubeDbHelper;
+import com.oldtube.app.model.SpotifyTrack;
 import com.oldtube.app.model.StreamOption;
 import com.oldtube.app.model.VideoItem;
 import com.oldtube.app.net.NetworkClient;
 import com.oldtube.app.net.OkHttpDownloader;
+import com.oldtube.app.spotify.SpotifyApiClient;
+import com.oldtube.app.spotify.SpotifyPrefs;
 import com.oldtube.app.ui.adapter.VideoAdapter;
 import com.oldtube.app.util.FormatUtils;
 import com.oldtube.app.youtube.YouTubeExtractorService;
@@ -72,13 +75,17 @@ public class PlayerActivity extends AppCompatActivity {
     private ProgressBar loadingBar;
     private TextView tvTitle;
     private TextView tvChannelMeta;
+    private TextView tvSourceBadge;
+    private TextView tvOverlayBadge;
     private TextView tvQualityBtn;
+    private TextView tvAudioTrackBtn;
     private TextView tvSpeedBtn;
     private TextView tvFullscreenBtn;
     private Button btnSavePlaylist;
     private Button btnPrev;
     private Button btnNext;
     private TextView tvDescription;
+    private TextView tvRelatedHeader;
     private RecyclerView rvRelated;
 
     private ExoPlayer player;
@@ -90,6 +97,7 @@ public class PlayerActivity extends AppCompatActivity {
     private ArrayList<VideoItem> queue = new ArrayList<>();
     private int queueIndex = 0;
     private VideoItem currentVideo;
+    private YouTubeExtractorService.StreamDetails currentStreamDetails;
     private List<StreamOption> streamOptions = new ArrayList<>();
     private StreamOption activeOption;
 
@@ -167,13 +175,17 @@ public class PlayerActivity extends AppCompatActivity {
         loadingBar = findViewById(R.id.player_loading);
         tvTitle = findViewById(R.id.tv_player_title);
         tvChannelMeta = findViewById(R.id.tv_player_meta);
+        tvSourceBadge = findViewById(R.id.tv_source_badge);
+        tvOverlayBadge = findViewById(R.id.tv_player_overlay_badge);
         tvQualityBtn = findViewById(R.id.btn_quality);
+        tvAudioTrackBtn = findViewById(R.id.btn_audio_track);
         tvSpeedBtn = findViewById(R.id.btn_speed);
         tvFullscreenBtn = findViewById(R.id.btn_fullscreen);
         btnSavePlaylist = findViewById(R.id.btn_save_playlist);
         btnPrev = findViewById(R.id.btn_prev_video);
         btnNext = findViewById(R.id.btn_next_video);
         tvDescription = findViewById(R.id.tv_description);
+        tvRelatedHeader = findViewById(R.id.tv_related_header);
         rvRelated = findViewById(R.id.rv_related);
 
         int cols = getResources().getInteger(R.integer.video_grid_columns);
@@ -182,6 +194,17 @@ public class PlayerActivity extends AppCompatActivity {
         relatedAdapter = new VideoAdapter(new VideoAdapter.Listener() {
             @Override
             public void onVideoClick(VideoItem item, int position) {
+                if (currentVideo != null && currentVideo.isSpotifySource && queue.size() > 1
+                        && position >= 0 && position < queue.size() && queue.get(position) == item) {
+                    loadVideoAtIndex(position);
+                    return;
+                }
+                if (item.isSpotifySource) {
+                    queue = relatedAdapter.getItemsCopy();
+                    queueIndex = Math.max(0, position);
+                    loadVideoAtIndex(queueIndex);
+                    return;
+                }
                 queue.clear();
                 queue.add(item);
                 queueIndex = 0;
@@ -199,6 +222,13 @@ public class PlayerActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 showQualityDialog();
+            }
+        });
+
+        tvAudioTrackBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showAudioTrackDialog();
             }
         });
 
@@ -244,6 +274,87 @@ public class PlayerActivity extends AppCompatActivity {
         });
     }
 
+    private void updateBottomRelatedSection(final VideoItem item, @Nullable List<VideoItem> ytRelated) {
+        if (item != null && item.isSpotifySource) {
+            if (queue.size() > 1) {
+                tvRelatedHeader.setVisibility(View.VISIBLE);
+                tvRelatedHeader.setText(getString(R.string.header_spotify_queue, queue.size()));
+                rvRelated.setVisibility(View.VISIBLE);
+                relatedAdapter.setItems(queue);
+                return;
+            }
+            if (ytRelated == null) {
+                // While loading or single Spotify track: try fetching Spotify tracks by artist if logged in
+                tvRelatedHeader.setVisibility(View.GONE);
+                rvRelated.setVisibility(View.GONE);
+                relatedAdapter.setItems(new ArrayList<VideoItem>());
+                final SpotifyPrefs spPrefs = new SpotifyPrefs(this);
+                if (spPrefs.isLoggedIn() && item.channelName != null && !item.channelName.isEmpty()) {
+                    final String artistQuery = item.channelName.split("•")[0].trim();
+                    if (!artistQuery.isEmpty()) {
+                        executor.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    List<SpotifyTrack> tracks = new SpotifyApiClient(PlayerActivity.this)
+                                            .searchTracks(artistQuery);
+                                    final List<VideoItem> spItems = new ArrayList<>();
+                                    for (SpotifyTrack t : tracks) {
+                                        if (t.title != null && !t.title.equalsIgnoreCase(item.title)) {
+                                            spItems.add(t.toAudioBridgeVideoItem());
+                                        }
+                                    }
+                                    mainHandler.post(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (isFinishing() || currentVideo != item) return;
+                                            if (!spItems.isEmpty()) {
+                                                tvRelatedHeader.setVisibility(View.VISIBLE);
+                                                tvRelatedHeader.setText(R.string.header_spotify_related);
+                                                rvRelated.setVisibility(View.VISIBLE);
+                                                relatedAdapter.setItems(spItems);
+                                            }
+                                        }
+                                    });
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+            return;
+        }
+
+        tvRelatedHeader.setVisibility(View.VISIBLE);
+        tvRelatedHeader.setText(R.string.header_related_videos);
+        rvRelated.setVisibility(View.VISIBLE);
+        if (ytRelated != null) {
+            relatedAdapter.setItems(ytRelated);
+        } else {
+            relatedAdapter.setItems(new ArrayList<VideoItem>());
+        }
+    }
+
+    private void updateSourceIndicators(VideoItem item) {
+        boolean isSpotify = item != null && item.isSpotifySource;
+        if (isSpotify) {
+            tvOverlayBadge.setText(R.string.badge_spotify);
+            tvOverlayBadge.setBackgroundResource(R.drawable.bg_btn_spotify);
+            tvSourceBadge.setText(R.string.playing_from_spotify);
+            tvSourceBadge.setBackgroundResource(R.drawable.bg_btn_spotify);
+            btnSavePlaylist.setText(R.string.btn_add_playlist_spotify);
+            btnSavePlaylist.setBackgroundResource(R.drawable.bg_btn_spotify);
+        } else {
+            tvOverlayBadge.setText(R.string.badge_youtube);
+            tvOverlayBadge.setBackgroundResource(R.drawable.bg_btn_red);
+            tvSourceBadge.setText(R.string.playing_from_youtube);
+            tvSourceBadge.setBackgroundResource(R.drawable.bg_btn_red);
+            btnSavePlaylist.setText(R.string.btn_add_playlist_youtube);
+            btnSavePlaylist.setBackgroundResource(R.drawable.bg_btn_red);
+        }
+    }
+
     private void initPlayer() {
         // Conservative buffer limits to prevent OOM on 1GB RAM KitKat tablets
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
@@ -277,7 +388,7 @@ public class PlayerActivity extends AppCompatActivity {
                 }
                 loadingBar.setVisibility(View.GONE);
                 Toast.makeText(PlayerActivity.this,
-                        "Gagal memutar stream: " + error.getMessage() + ". Coba ganti kualitas.",
+                        getString(R.string.error_play_stream, error.getMessage()),
                         Toast.LENGTH_LONG).show();
             }
         });
@@ -286,6 +397,8 @@ public class PlayerActivity extends AppCompatActivity {
     private void loadVideoAtIndex(int index) {
         saveCurrentPosition();
         autoFallbackAttempts = 0;
+        currentStreamDetails = null;
+        tvAudioTrackBtn.setVisibility(View.GONE);
         queueIndex = index;
         currentVideo = queue.get(index);
 
@@ -294,10 +407,12 @@ public class PlayerActivity extends AppCompatActivity {
         btnPrev.setAlpha(queueIndex > 0 ? 1f : 0.4f);
         btnNext.setAlpha(queueIndex < queue.size() - 1 ? 1f : 0.4f);
 
-        tvTitle.setText(currentVideo.title != null ? currentVideo.title : "Memuat...");
+        tvTitle.setText(currentVideo.title != null ? currentVideo.title : getString(R.string.loading_dots));
         tvChannelMeta.setText(currentVideo.channelName != null ? currentVideo.channelName : "");
         tvDescription.setText("");
         loadingBar.setVisibility(View.VISIBLE);
+        updateSourceIndicators(currentVideo);
+        updateBottomRelatedSection(currentVideo, null);
 
         if (player != null) {
             player.stop();
@@ -315,7 +430,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (targetItem.directAudioUrl != null && !targetItem.directAudioUrl.isEmpty()) {
             streamOptions = new ArrayList<>();
             StreamOption previewOpt = new StreamOption(
-                    "Preview Spotify (MP3)",
+                    getString(R.string.spotify_preview_label),
                     null,
                     targetItem.directAudioUrl,
                     0,
@@ -337,13 +452,16 @@ public class PlayerActivity extends AppCompatActivity {
                         YouTubeExtractorService.SearchResult sr =
                                 YouTubeExtractorService.searchVideos(targetItem.searchQueryFallback, null);
                         if (sr.items.isEmpty()) {
-                            throw new Exception("Lagu tidak ditemukan untuk pemutaran audio.");
+                            throw new Exception(getString(R.string.error_song_not_found));
                         }
                         resolvedId = sr.items.get(0).videoId;
                     }
                     final String finalVideoId = resolvedId;
                     final YouTubeExtractorService.StreamDetails details =
-                            YouTubeExtractorService.loadStreamDetails(finalVideoId);
+                            YouTubeExtractorService.loadStreamDetails(
+                                    finalVideoId,
+                                    authPrefs.getPreferredAudioLang()
+                            );
 
                     mainHandler.post(new Runnable() {
                         @Override
@@ -351,6 +469,10 @@ public class PlayerActivity extends AppCompatActivity {
                             if (isFinishing()) return;
                             if (currentVideo != targetItem) return;
 
+                            currentStreamDetails = details;
+                            updateAudioTrackButton(details);
+
+                            String initialUploadDate = currentVideo.uploadDate;
                             currentVideo.videoId = finalVideoId;
                             if (!targetItem.preferAudioOnly) {
                                 currentVideo.title = details.video.title;
@@ -359,6 +481,9 @@ public class PlayerActivity extends AppCompatActivity {
                             } else if (currentVideo.thumbnailUrl == null || currentVideo.thumbnailUrl.isEmpty()) {
                                 currentVideo.thumbnailUrl = details.video.thumbnailUrl;
                             }
+                            if (details.video.uploadDate != null && !details.video.uploadDate.isEmpty()) {
+                                currentVideo.uploadDate = details.video.uploadDate;
+                            }
                             currentVideo.durationSec = details.video.durationSec;
                             currentVideo.viewCount = details.video.viewCount;
 
@@ -366,10 +491,18 @@ public class PlayerActivity extends AppCompatActivity {
                             String views = currentVideo.viewCount > 0 && !targetItem.preferAudioOnly
                                     ? " • " + FormatUtils.formatViewCount(currentVideo.viewCount)
                                     : "";
-                            tvChannelMeta.setText(currentVideo.channelName + views);
+                            String uploaded = "";
+                            if (!targetItem.isSpotifySource) {
+                                String formattedDate = FormatUtils.formatUploadDateForPlayer(
+                                        currentVideo.uploadDate, initialUploadDate);
+                                if (!formattedDate.isEmpty()) {
+                                    uploaded = getString(R.string.player_uploaded_meta, formattedDate);
+                                }
+                            }
+                            tvChannelMeta.setText(currentVideo.channelName + views + uploaded);
                             tvDescription.setText(details.description);
 
-                            relatedAdapter.setItems(details.relatedVideos);
+                            updateBottomRelatedSection(currentVideo, details.relatedVideos);
 
                             if (!authPrefs.isHistoryPaused()) {
                                 dbHelper.recordWatch(currentVideo, pendingSeekMs);
@@ -379,7 +512,7 @@ public class PlayerActivity extends AppCompatActivity {
                             if (streamOptions.isEmpty()) {
                                 loadingBar.setVisibility(View.GONE);
                                 Toast.makeText(PlayerActivity.this,
-                                        "Stream video tidak ditemukan.", Toast.LENGTH_LONG).show();
+                                        R.string.error_no_stream, Toast.LENGTH_LONG).show();
                                 return;
                             }
 
@@ -406,7 +539,7 @@ public class PlayerActivity extends AppCompatActivity {
                             if (isFinishing()) return;
                             loadingBar.setVisibility(View.GONE);
                             Toast.makeText(PlayerActivity.this,
-                                    "Gagal memuat video: " + e.getMessage(),
+                                    getString(R.string.error_load_video, e.getMessage()),
                                     Toast.LENGTH_LONG).show();
                         }
                     });
@@ -492,7 +625,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
         }
         new AlertDialog.Builder(this)
-                .setTitle("Pilih Kualitas Video")
+                .setTitle(R.string.dialog_select_quality)
                 .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -505,13 +638,77 @@ public class PlayerActivity extends AppCompatActivity {
                         dialog.dismiss();
                     }
                 })
-                .setNegativeButton("Tutup", null)
+                .setNegativeButton(R.string.action_close, null)
+                .show();
+    }
+
+    private void updateAudioTrackButton(YouTubeExtractorService.StreamDetails details) {
+        if (details == null || details.audioTracks == null || details.audioTracks.isEmpty()
+                || details.selectedAudioTrack == null) {
+            tvAudioTrackBtn.setVisibility(View.GONE);
+            return;
+        }
+        tvAudioTrackBtn.setVisibility(View.VISIBLE);
+        String text = getString(R.string.btn_audio_format, details.selectedAudioTrack.shortLabel);
+        if (details.audioTracks.size() > 1) {
+            text += " (" + details.audioTracks.size() + ")";
+        }
+        tvAudioTrackBtn.setText(text);
+    }
+
+    private void showAudioTrackDialog() {
+        if (currentStreamDetails == null || currentStreamDetails.audioTracks == null
+                || currentStreamDetails.audioTracks.isEmpty()) {
+            return;
+        }
+        final List<YouTubeExtractorService.AudioTrackOption> tracks = currentStreamDetails.audioTracks;
+        String[] labels = new String[tracks.size()];
+        int checked = 0;
+        for (int i = 0; i < tracks.size(); i++) {
+            labels[i] = tracks.get(i).label;
+            if (currentStreamDetails.selectedAudioTrack != null
+                    && tracks.get(i).id.equals(currentStreamDetails.selectedAudioTrack.id)) {
+                checked = i;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.dialog_select_audio)
+                .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        YouTubeExtractorService.AudioTrackOption picked = tracks.get(which);
+                        boolean wasAudioOnly = activeOption != null && activeOption.isAudioOnly;
+                        int targetHeight = (activeOption != null && activeOption.height > 0)
+                                ? activeOption.height
+                                : authPrefs.getPreferredQualityHeight();
+
+                        streamOptions = currentStreamDetails.selectAudioTrack(picked);
+                        updateAudioTrackButton(currentStreamDetails);
+
+                        StreamOption nextOpt = null;
+                        if (wasAudioOnly) {
+                            for (StreamOption opt : streamOptions) {
+                                if (opt.isAudioOnly) {
+                                    nextOpt = opt;
+                                    break;
+                                }
+                            }
+                        }
+                        if (nextOpt == null) {
+                            nextOpt = YouTubeExtractorService.pickDefaultOption(streamOptions, targetHeight);
+                        }
+                        long currentPos = player != null ? player.getCurrentPosition() : 0L;
+                        playOption(nextOpt, currentPos);
+                        dialog.dismiss();
+                    }
+                })
+                .setNegativeButton(R.string.action_close, null)
                 .show();
     }
 
     private void showSpeedDialog() {
         final float[] speeds = {0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
-        final String[] labels = {"0.75x", "1.0x (Normal)", "1.25x", "1.5x", "2.0x"};
+        final String[] labels = {"0.75x", getString(R.string.speed_normal), "1.25x", "1.5x", "2.0x"};
         int checked = 1;
         for (int i = 0; i < speeds.length; i++) {
             if (Math.abs(speeds[i] - currentSpeed) < 0.05f) {
@@ -520,7 +717,7 @@ public class PlayerActivity extends AppCompatActivity {
             }
         }
         new AlertDialog.Builder(this)
-                .setTitle("Kecepatan Putar")
+                .setTitle(R.string.dialog_playback_speed)
                 .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -543,7 +740,7 @@ public class PlayerActivity extends AppCompatActivity {
             ViewGroup.LayoutParams lp = playerContainer.getLayoutParams();
             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             playerContainer.setLayoutParams(lp);
-            tvFullscreenBtn.setText("Keluar Penuh");
+            tvFullscreenBtn.setText(R.string.btn_exit_fullscreen);
             getWindow().getDecorView().setSystemUiVisibility(
                     View.SYSTEM_UI_FLAG_FULLSCREEN
                             | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -555,7 +752,7 @@ public class PlayerActivity extends AppCompatActivity {
             ViewGroup.LayoutParams lp = playerContainer.getLayoutParams();
             lp.height = (int) getResources().getDimension(R.dimen.player_height);
             playerContainer.setLayoutParams(lp);
-            tvFullscreenBtn.setText("Layar Penuh");
+            tvFullscreenBtn.setText(R.string.btn_fullscreen);
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         }
     }

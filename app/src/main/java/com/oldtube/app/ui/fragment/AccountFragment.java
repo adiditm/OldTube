@@ -70,6 +70,7 @@ public class AccountFragment extends Fragment {
     private Button btnCancelLogin;
 
     private RadioGroup rgQuality;
+    private RadioGroup rgAudioLang;
 
     private AuthPrefs authPrefs;
     private GoogleAuthManager authManager;
@@ -115,11 +116,13 @@ public class AccountFragment extends Fragment {
         btnCancelLogin = view.findViewById(R.id.btn_cancel_login);
 
         rgQuality = view.findViewById(R.id.rg_default_quality);
+        rgAudioLang = view.findViewById(R.id.rg_default_audio_lang);
 
         etClientId.setText(authPrefs.getClientId());
         etClientSecret.setText(authPrefs.getClientSecret());
 
         setupQualityRadio();
+        setupAudioLangRadio();
         bindClicks();
         refreshUiState();
     }
@@ -140,15 +143,42 @@ public class AccountFragment extends Fragment {
         });
     }
 
+    private void setupAudioLangRadio() {
+        String lang = authPrefs.getPreferredAudioLang();
+        if (AuthPrefs.AUDIO_LANG_ID.equals(lang)) {
+            rgAudioLang.check(R.id.rb_audio_id);
+        } else if (AuthPrefs.AUDIO_LANG_EN.equals(lang)) {
+            rgAudioLang.check(R.id.rb_audio_en);
+        } else {
+            rgAudioLang.check(R.id.rb_audio_original);
+        }
+
+        rgAudioLang.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(RadioGroup group, int checkedId) {
+                if (checkedId == R.id.rb_audio_id) {
+                    authPrefs.setPreferredAudioLang(AuthPrefs.AUDIO_LANG_ID);
+                } else if (checkedId == R.id.rb_audio_en) {
+                    authPrefs.setPreferredAudioLang(AuthPrefs.AUDIO_LANG_EN);
+                } else {
+                    authPrefs.setPreferredAudioLang(AuthPrefs.AUDIO_LANG_ORIGINAL);
+                }
+            }
+        });
+    }
+
     private void bindClicks() {
         btnSaveOAuth.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                authPrefs.saveOAuthClient(
-                        etClientId.getText().toString().trim(),
-                        etClientSecret.getText().toString().trim()
-                );
-                Toast.makeText(requireContext(), "Kredensial OAuth disimpan", Toast.LENGTH_SHORT).show();
+                String id = etClientId.getText().toString().trim();
+                String sec = etClientSecret.getText().toString().trim();
+                if (id.contains("@")) {
+                    showEmailWarningDialog();
+                    return;
+                }
+                authPrefs.saveOAuthClient(id, sec);
+                Toast.makeText(requireContext(), R.string.toast_oauth_saved, Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -162,13 +192,16 @@ public class AccountFragment extends Fragment {
         btnStartLogin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                authPrefs.saveOAuthClient(
-                        etClientId.getText().toString().trim(),
-                        etClientSecret.getText().toString().trim()
-                );
+                String id = etClientId.getText().toString().trim();
+                String sec = etClientSecret.getText().toString().trim();
+                if (id.contains("@")) {
+                    showEmailWarningDialog();
+                    return;
+                }
+                authPrefs.saveOAuthClient(id, sec);
                 if (!authPrefs.hasOAuthClientConfigured()) {
                     Toast.makeText(requireContext(),
-                            "Isi Client ID & Client Secret (TVs and Limited Input devices) terlebih dahulu.",
+                            R.string.toast_fill_oauth_first,
                             Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -181,8 +214,11 @@ public class AccountFragment extends Fragment {
             public void onClick(View v) {
                 ClipboardManager cm = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Google Code", tvUserCode.getText().toString()));
-                    Toast.makeText(requireContext(), "Kode disalin: " + tvUserCode.getText(), Toast.LENGTH_SHORT).show();
+                    cm.setPrimaryClip(ClipData.newPlainText(
+                            getString(R.string.label_google_code), tvUserCode.getText().toString()));
+                    Toast.makeText(requireContext(),
+                            getString(R.string.toast_code_copied, tvUserCode.getText().toString()),
+                            Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -209,7 +245,7 @@ public class AccountFragment extends Fragment {
                                 if (!isAdded()) return;
                                 refreshUiState();
                                 notifyHostAuthChanged();
-                                Toast.makeText(requireContext(), "Berhasil keluar akun", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(requireContext(), R.string.toast_logged_out, Toast.LENGTH_SHORT).show();
                             }
                         });
                     }
@@ -218,17 +254,25 @@ public class AccountFragment extends Fragment {
         });
     }
 
+    private void showEmailWarningDialog() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.dialog_not_email_title)
+                .setMessage(R.string.dialog_not_email_msg)
+                .setPositiveButton(R.string.action_understood, null)
+                .show();
+    }
+
     private void showPasteJsonDialog() {
         final EditText input = new EditText(requireContext());
-        input.setHint("Tempel isi file client_secret_xxx.json di sini");
+        input.setHint(R.string.hint_paste_json);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMinLines(4);
         input.setMaxLines(8);
 
         new AlertDialog.Builder(requireContext())
-                .setTitle("Impor JSON OAuth Google")
+                .setTitle(R.string.dialog_import_json_title)
                 .setView(input)
-                .setPositiveButton("Impor", new DialogInterface.OnClickListener() {
+                .setPositiveButton(R.string.action_import, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         try {
@@ -236,20 +280,22 @@ public class AccountFragment extends Fragment {
                             etClientId.setText(pair[0]);
                             etClientSecret.setText(pair[1]);
                             authPrefs.saveOAuthClient(pair[0], pair[1]);
-                            Toast.makeText(requireContext(), "Client ID & Secret berhasil diimpor!", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(requireContext(), R.string.toast_json_imported, Toast.LENGTH_SHORT).show();
                         } catch (Exception e) {
-                            Toast.makeText(requireContext(), "Format JSON tidak valid: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(requireContext(),
+                                    getString(R.string.error_invalid_json, e.getMessage()),
+                                    Toast.LENGTH_LONG).show();
                         }
                     }
                 })
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(R.string.action_cancel, null)
                 .show();
     }
 
     private void startDeviceLoginFlow() {
         btnStartLogin.setEnabled(false);
         cardDeviceCode.setVisibility(View.VISIBLE);
-        tvPollStatus.setText("Meminta kode login ke Google...");
+        tvPollStatus.setText(R.string.status_requesting_code);
         progressPoll.setVisibility(View.VISIBLE);
         isPolling = true;
 
@@ -269,7 +315,7 @@ public class AccountFragment extends Fragment {
                             if (qr != null) {
                                 ivQrCode.setImageBitmap(qr);
                             }
-                            tvPollStatus.setText("Buka URL di HP/PC lain atau scan QR, lalu masukkan kode di atas. Menunggu konfirmasi...");
+                            tvPollStatus.setText(R.string.status_waiting_code);
                         }
                     });
 
@@ -295,7 +341,7 @@ public class AccountFragment extends Fragment {
                                     btnStartLogin.setEnabled(true);
                                     refreshUiState();
                                     notifyHostAuthChanged();
-                                    Toast.makeText(requireContext(), "Login Google berhasil!", Toast.LENGTH_SHORT).show();
+                                    Toast.makeText(requireContext(), R.string.toast_google_login_success, Toast.LENGTH_SHORT).show();
                                 }
                             });
                             return;
@@ -309,7 +355,7 @@ public class AccountFragment extends Fragment {
                                     if (!isAdded()) return;
                                     progressPoll.setVisibility(View.GONE);
                                     btnStartLogin.setEnabled(true);
-                                    tvPollStatus.setText("Gagal: " + poll.errorMessage);
+                                    tvPollStatus.setText(getString(R.string.failed_prefix, poll.errorMessage));
                                 }
                             });
                             return;
@@ -323,7 +369,7 @@ public class AccountFragment extends Fragment {
                             if (!isAdded()) return;
                             progressPoll.setVisibility(View.GONE);
                             btnStartLogin.setEnabled(true);
-                            tvPollStatus.setText("Error: " + e.getMessage());
+                            tvPollStatus.setText(getString(R.string.error_prefix, e.getMessage()));
                         }
                     });
                 }
@@ -339,8 +385,8 @@ public class AccountFragment extends Fragment {
         if (loggedIn) {
             String name = authPrefs.getUserName();
             String email = authPrefs.getUserEmail();
-            tvUserName.setText(!name.isEmpty() ? name : "Akun Google Terhubung");
-            tvUserEmail.setText(!email.isEmpty() ? email : "Sesi YouTube aktif");
+            tvUserName.setText(!name.isEmpty() ? name : getString(R.string.google_connected_name));
+            tvUserEmail.setText(!email.isEmpty() ? email : getString(R.string.youtube_session_active));
 
             String avatar = authPrefs.getUserAvatar();
             if (!avatar.isEmpty()) {

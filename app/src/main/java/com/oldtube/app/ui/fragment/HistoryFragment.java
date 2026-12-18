@@ -71,7 +71,11 @@ public class HistoryFragment extends Fragment {
 
             @Override
             public void onVideoMoreClick(final VideoItem item, int position) {
-                String[] actions = {"Lanjut Putar", "Simpan ke Playlist", "Hapus dari Riwayat"};
+                String[] actions = {
+                        getString(R.string.action_resume_play),
+                        getString(R.string.action_save_to_playlist),
+                        getString(R.string.action_remove_history)
+                };
                 new AlertDialog.Builder(requireContext())
                         .setTitle(item.title)
                         .setItems(actions, new DialogInterface.OnClickListener() {
@@ -99,7 +103,7 @@ public class HistoryFragment extends Fragment {
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 authPrefs.setHistoryPaused(isChecked);
                 Toast.makeText(requireContext(),
-                        isChecked ? "Riwayat tontonan dijeda" : "Riwayat tontonan aktif",
+                        isChecked ? R.string.toast_history_paused : R.string.toast_history_active,
                         Toast.LENGTH_SHORT).show();
             }
         });
@@ -108,16 +112,16 @@ public class HistoryFragment extends Fragment {
             @Override
             public void onClick(View v) {
                 new AlertDialog.Builder(requireContext())
-                        .setTitle("Hapus Semua Riwayat?")
-                        .setMessage("Semua daftar video yang pernah ditonton akan dihapus.")
-                        .setPositiveButton("Hapus", new DialogInterface.OnClickListener() {
+                        .setTitle(R.string.dialog_clear_history_title)
+                        .setMessage(R.string.dialog_clear_history_msg)
+                        .setPositiveButton(R.string.action_delete, new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
                                 dbHelper.clearWatchHistory();
                                 reload();
                             }
                         })
-                        .setNegativeButton("Batal", null)
+                        .setNegativeButton(R.string.action_cancel, null)
                         .show();
             }
         });
