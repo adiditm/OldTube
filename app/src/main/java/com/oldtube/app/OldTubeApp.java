@@ -9,6 +9,7 @@ import androidx.multidex.MultiDexApplication;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader;
 import com.bumptech.glide.load.model.GlideUrl;
+import com.oldtube.app.audio.SevenBandEqAudioProcessor;
 import com.oldtube.app.net.NetworkClient;
 import com.oldtube.app.net.OkHttpDownloader;
 
@@ -48,6 +49,7 @@ public class OldTubeApp extends MultiDexApplication {
         }
 
         NetworkClient.init(this);
+        SevenBandEqAudioProcessor.getInstance().loadFromPrefs(this);
 
         // Route Glide image loading through our Conscrypt + modern-CA OkHttp client
         try {

@@ -28,6 +28,7 @@ public class AuthPrefs {
     private static final String KEY_HISTORY_PAUSED = "history_paused";
     private static final String KEY_PREFERRED_QUALITY = "preferred_quality";
     private static final String KEY_PREFERRED_AUDIO_LANG = "preferred_audio_lang";
+    private static final String KEY_KEEP_PLAYING_SCREEN_OFF = "keep_playing_screen_off";
 
     private final SharedPreferences prefs;
 
@@ -154,5 +155,13 @@ public class AuthPrefs {
     public void setPreferredAudioLang(String lang) {
         prefs.edit().putString(KEY_PREFERRED_AUDIO_LANG,
                 lang != null && !lang.isEmpty() ? lang : AUDIO_LANG_ORIGINAL).apply();
+    }
+
+    public boolean isKeepPlayingScreenOff() {
+        return prefs.getBoolean(KEY_KEEP_PLAYING_SCREEN_OFF, false);
+    }
+
+    public void setKeepPlayingScreenOff(boolean enabled) {
+        prefs.edit().putBoolean(KEY_KEEP_PLAYING_SCREEN_OFF, enabled).apply();
     }
 }

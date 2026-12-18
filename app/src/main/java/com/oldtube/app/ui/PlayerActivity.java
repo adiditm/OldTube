@@ -1,15 +1,19 @@
 package com.oldtube.app.ui;
 
 import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -28,12 +32,17 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.DecodeFormat;
 import com.bumptech.glide.request.RequestOptions;
 
+import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.DefaultLoadControl;
+import com.google.android.exoplayer2.DefaultRenderersFactory;
 import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player;
+import com.google.android.exoplayer2.audio.AudioProcessor;
+import com.google.android.exoplayer2.audio.AudioSink;
+import com.google.android.exoplayer2.audio.DefaultAudioSink;
 import com.google.android.exoplayer2.ext.okhttp.OkHttpDataSource;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.source.MergingMediaSource;
@@ -41,6 +50,7 @@ import com.google.android.exoplayer2.source.ProgressiveMediaSource;
 import com.google.android.exoplayer2.source.hls.HlsMediaSource;
 import com.google.android.exoplayer2.ui.PlayerView;
 import com.oldtube.app.R;
+import com.oldtube.app.audio.SevenBandEqAudioProcessor;
 import com.oldtube.app.auth.AuthPrefs;
 import com.oldtube.app.db.OldTubeDbHelper;
 import com.oldtube.app.model.SpotifyTrack;
@@ -70,6 +80,7 @@ public class PlayerActivity extends AppCompatActivity {
 
     private PlayerView playerView;
     private View playerContainer;
+    private View controlsHeader;
     private View infoScrollArea;
     private ImageView ivAudioCover;
     private ProgressBar loadingBar;
@@ -77,9 +88,11 @@ public class PlayerActivity extends AppCompatActivity {
     private TextView tvChannelMeta;
     private TextView tvSourceBadge;
     private TextView tvOverlayBadge;
+    private TextView tvOverlayEqBtn;
     private TextView tvQualityBtn;
     private TextView tvAudioTrackBtn;
     private TextView tvSpeedBtn;
+    private TextView tvEqualizerBtn;
     private TextView tvFullscreenBtn;
     private Button btnSavePlaylist;
     private Button btnPrev;
@@ -106,6 +119,7 @@ public class PlayerActivity extends AppCompatActivity {
     private VideoAdapter relatedAdapter;
 
     private boolean isFullscreen = false;
+    private boolean isActivityResumed = false;
     private float currentSpeed = 1.0f;
     private long pendingSeekMs = 0L;
     private int autoFallbackAttempts = 0;
@@ -115,6 +129,15 @@ public class PlayerActivity extends AppCompatActivity {
         public void run() {
             saveCurrentPosition();
             mainHandler.postDelayed(this, 5000L);
+        }
+    };
+
+    private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                handleScreenOffOrPause();
+            }
         }
     };
 
@@ -135,11 +158,11 @@ public class PlayerActivity extends AppCompatActivity {
     @SuppressWarnings("unchecked")
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_player);
 
         authPrefs = new AuthPrefs(this);
         dbHelper = OldTubeDbHelper.getInstance(this);
+        registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
         dataSourceFactory = new OkHttpDataSource.Factory(NetworkClient.getClient())
                 .setUserAgent(OkHttpDownloader.USER_AGENT);
@@ -170,6 +193,7 @@ public class PlayerActivity extends AppCompatActivity {
     private void bindViews() {
         playerContainer = findViewById(R.id.player_container);
         playerView = findViewById(R.id.player_view);
+        controlsHeader = findViewById(R.id.ll_player_controls_header);
         infoScrollArea = findViewById(R.id.info_scroll_area);
         ivAudioCover = findViewById(R.id.iv_audio_cover);
         loadingBar = findViewById(R.id.player_loading);
@@ -177,9 +201,11 @@ public class PlayerActivity extends AppCompatActivity {
         tvChannelMeta = findViewById(R.id.tv_player_meta);
         tvSourceBadge = findViewById(R.id.tv_source_badge);
         tvOverlayBadge = findViewById(R.id.tv_player_overlay_badge);
+        tvOverlayEqBtn = findViewById(R.id.btn_player_overlay_eq);
         tvQualityBtn = findViewById(R.id.btn_quality);
         tvAudioTrackBtn = findViewById(R.id.btn_audio_track);
         tvSpeedBtn = findViewById(R.id.btn_speed);
+        tvEqualizerBtn = findViewById(R.id.btn_equalizer);
         tvFullscreenBtn = findViewById(R.id.btn_fullscreen);
         btnSavePlaylist = findViewById(R.id.btn_save_playlist);
         btnPrev = findViewById(R.id.btn_prev_video);
@@ -238,6 +264,22 @@ public class PlayerActivity extends AppCompatActivity {
                 showSpeedDialog();
             }
         });
+
+        tvEqualizerBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                EqualizerDialog.show(PlayerActivity.this);
+            }
+        });
+
+        if (tvOverlayEqBtn != null) {
+            tvOverlayEqBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    EqualizerDialog.show(PlayerActivity.this);
+                }
+            });
+        }
 
         tvFullscreenBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -361,7 +403,24 @@ public class PlayerActivity extends AppCompatActivity {
                 .setBufferDurationsMs(15_000, 30_000, 2_000, 4_000)
                 .build();
 
-        player = new ExoPlayer.Builder(this)
+        SevenBandEqAudioProcessor.getInstance().loadFromPrefs(this);
+        DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(this) {
+            @Override
+            protected AudioSink buildAudioSink(
+                    Context context,
+                    boolean enableFloatOutput,
+                    boolean enableAudioTrackPlaybackParams,
+                    boolean enableOffload) {
+                return new DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .setOffloadMode(DefaultAudioSink.OFFLOAD_MODE_DISABLED)
+                        .setAudioProcessors(new AudioProcessor[]{ SevenBandEqAudioProcessor.getInstance() })
+                        .build();
+            }
+        };
+
+        player = new ExoPlayer.Builder(this, renderersFactory)
                 .setLoadControl(loadControl)
                 .build();
         playerView.setPlayer(player);
@@ -379,6 +438,12 @@ public class PlayerActivity extends AppCompatActivity {
                         loadVideoAtIndex(queueIndex + 1);
                     }
                 }
+                updateWakeAndScreenFlags();
+            }
+
+            @Override
+            public void onIsPlayingChanged(boolean isPlaying) {
+                updateWakeAndScreenFlags();
             }
 
             @Override
@@ -410,9 +475,12 @@ public class PlayerActivity extends AppCompatActivity {
         tvTitle.setText(currentVideo.title != null ? currentVideo.title : getString(R.string.loading_dots));
         tvChannelMeta.setText(currentVideo.channelName != null ? currentVideo.channelName : "");
         tvDescription.setText("");
+        tvDescription.setVisibility(View.GONE);
+        tvFullscreenBtn.setVisibility(currentVideo.isSpotifySource ? View.GONE : View.VISIBLE);
         loadingBar.setVisibility(View.VISIBLE);
         updateSourceIndicators(currentVideo);
         updateBottomRelatedSection(currentVideo, null);
+        infoScrollArea.scrollTo(0, 0);
 
         if (player != null) {
             player.stop();
@@ -500,9 +568,14 @@ public class PlayerActivity extends AppCompatActivity {
                                 }
                             }
                             tvChannelMeta.setText(currentVideo.channelName + views + uploaded);
-                            tvDescription.setText(details.description);
+                            boolean showDescription = !targetItem.isSpotifySource
+                                    && details.description != null
+                                    && !details.description.trim().isEmpty();
+                            tvDescription.setText(showDescription ? details.description : "");
+                            tvDescription.setVisibility(showDescription ? View.VISIBLE : View.GONE);
 
                             updateBottomRelatedSection(currentVideo, details.relatedVideos);
+                            infoScrollArea.scrollTo(0, 0);
 
                             if (!authPrefs.isHistoryPaused()) {
                                 dbHelper.recordWatch(currentVideo, pendingSeekMs);
@@ -554,6 +627,8 @@ public class PlayerActivity extends AppCompatActivity {
         tvQualityBtn.setText(option.label);
         loadingBar.setVisibility(View.VISIBLE);
 
+        tvFullscreenBtn.setVisibility(option.isAudioOnly ? View.GONE : View.VISIBLE);
+
         MediaSource source;
         if (option.isAudioOnly) {
             ivAudioCover.setVisibility(View.VISIBLE);
@@ -591,7 +666,11 @@ public class PlayerActivity extends AppCompatActivity {
         }
         player.setPlaybackParameters(new PlaybackParameters(currentSpeed));
         player.prepare();
-        player.setPlayWhenReady(true);
+        boolean isSpotify = currentVideo != null && currentVideo.isSpotifySource;
+        boolean allowBackground = isSpotify || authPrefs.isKeepPlayingScreenOff();
+        boolean shouldStart = allowBackground || (isActivityResumed && isScreenInteractive());
+        player.setPlayWhenReady(shouldStart);
+        updateWakeAndScreenFlags();
     }
 
     private boolean tryFallbackStream() {
@@ -736,6 +815,7 @@ public class PlayerActivity extends AppCompatActivity {
         isFullscreen = !isFullscreen;
         if (isFullscreen) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            controlsHeader.setVisibility(View.GONE);
             infoScrollArea.setVisibility(View.GONE);
             ViewGroup.LayoutParams lp = playerContainer.getLayoutParams();
             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -748,6 +828,7 @@ public class PlayerActivity extends AppCompatActivity {
             );
         } else {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            controlsHeader.setVisibility(View.VISIBLE);
             infoScrollArea.setVisibility(View.VISIBLE);
             ViewGroup.LayoutParams lp = playerContainer.getLayoutParams();
             lp.height = (int) getResources().getDimension(R.dimen.player_height);
@@ -783,22 +864,62 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        isActivityResumed = true;
+        updateWakeAndScreenFlags();
         mainHandler.postDelayed(positionSaver, 5000L);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        isActivityResumed = false;
         mainHandler.removeCallbacks(positionSaver);
         saveCurrentPosition();
-        if (player != null && (activeOption == null || !activeOption.isAudioOnly)) {
+        handleScreenOffOrPause();
+    }
+
+    private void handleScreenOffOrPause() {
+        boolean isSpotify = currentVideo != null && currentVideo.isSpotifySource;
+        boolean allowBackground = isSpotify || authPrefs.isKeepPlayingScreenOff();
+        if (player != null && !allowBackground) {
             player.setPlayWhenReady(false);
+        }
+        updateWakeAndScreenFlags();
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean isScreenInteractive() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm == null) return true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
+            return pm.isInteractive();
+        }
+        return pm.isScreenOn();
+    }
+
+    private void updateWakeAndScreenFlags() {
+        if (player == null) return;
+        boolean isSpotify = currentVideo != null && currentVideo.isSpotifySource;
+        boolean allowBackground = isSpotify || authPrefs.isKeepPlayingScreenOff();
+        player.setWakeMode(allowBackground ? C.WAKE_MODE_NETWORK : C.WAKE_MODE_NONE);
+
+        boolean keepScreenOn = player.isPlaying()
+                && !isSpotify
+                && (activeOption == null || !activeOption.isAudioOnly);
+        if (keepScreenOn) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        try {
+            unregisterReceiver(screenOffReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
         mainHandler.removeCallbacksAndMessages(null);
         if (player != null) {
             player.release();

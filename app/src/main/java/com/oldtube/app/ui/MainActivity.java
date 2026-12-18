@@ -1,19 +1,21 @@
 package com.oldtube.app.ui;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.MenuItem;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.oldtube.app.R;
 import com.oldtube.app.auth.AuthPrefs;
 import com.oldtube.app.ui.fragment.AccountFragment;
@@ -40,9 +42,30 @@ public class MainActivity extends AppCompatActivity implements AccountFragment.A
     private AccountFragment accountFragment;
     private Fragment activeFragment;
 
-    private BottomNavigationView bottomNav;
+    private View btnHeaderEq;
     private TextView tvAccountBadge;
     private AuthPrefs authPrefs;
+
+    private View tabHome;
+    private View tabSpotify;
+    private View tabPlaylists;
+    private View tabHistory;
+    private View tabEqualizer;
+    private View tabAccount;
+
+    private ImageView ivNavHome;
+    private ImageView ivNavSpotify;
+    private ImageView ivNavPlaylists;
+    private ImageView ivNavHistory;
+    private ImageView ivNavEqualizer;
+    private ImageView ivNavAccount;
+
+    private TextView tvNavHome;
+    private TextView tvNavSpotify;
+    private TextView tvNavPlaylists;
+    private TextView tvNavHistory;
+    private TextView tvNavEqualizer;
+    private TextView tvNavAccount;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -50,18 +73,47 @@ public class MainActivity extends AppCompatActivity implements AccountFragment.A
         setContentView(R.layout.activity_main);
 
         authPrefs = new AuthPrefs(this);
+        btnHeaderEq = findViewById(R.id.btn_header_eq);
         tvAccountBadge = findViewById(R.id.tv_header_account);
-        bottomNav = findViewById(R.id.bottom_nav);
+
+        tabHome = findViewById(R.id.nav_tab_home);
+        tabSpotify = findViewById(R.id.nav_tab_spotify);
+        tabPlaylists = findViewById(R.id.nav_tab_playlists);
+        tabHistory = findViewById(R.id.nav_tab_history);
+        tabEqualizer = findViewById(R.id.nav_tab_equalizer);
+        tabAccount = findViewById(R.id.nav_tab_account);
+
+        ivNavHome = findViewById(R.id.iv_nav_home);
+        ivNavSpotify = findViewById(R.id.iv_nav_spotify);
+        ivNavPlaylists = findViewById(R.id.iv_nav_playlists);
+        ivNavHistory = findViewById(R.id.iv_nav_history);
+        ivNavEqualizer = findViewById(R.id.iv_nav_equalizer);
+        ivNavAccount = findViewById(R.id.iv_nav_account);
+
+        tvNavHome = findViewById(R.id.tv_nav_home);
+        tvNavSpotify = findViewById(R.id.tv_nav_spotify);
+        tvNavPlaylists = findViewById(R.id.tv_nav_playlists);
+        tvNavHistory = findViewById(R.id.tv_nav_history);
+        tvNavEqualizer = findViewById(R.id.tv_nav_equalizer);
+        tvNavAccount = findViewById(R.id.tv_nav_account);
+
+        btnHeaderEq.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                EqualizerDialog.show(MainActivity.this);
+            }
+        });
 
         tvAccountBadge.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                bottomNav.setSelectedItemId(R.id.nav_account);
+                selectTab(R.id.nav_tab_account);
             }
         });
 
         initFragments(savedInstanceState);
         setupNavigation();
+        updateTabHighlight(R.id.nav_tab_home);
         updateAccountBadge();
         handleIntent(getIntent());
     }
@@ -77,7 +129,7 @@ public class MainActivity extends AppCompatActivity implements AccountFragment.A
         if (intent == null) return;
         Uri data = intent.getData();
         if (data != null && "oldtube".equals(data.getScheme()) && "spotify-callback".equals(data.getHost())) {
-            bottomNav.setSelectedItemId(R.id.nav_spotify);
+            selectTab(R.id.nav_tab_spotify);
             if (spotifyFragment != null) {
                 spotifyFragment.handleAuthRedirectUri(data);
             }
@@ -119,31 +171,59 @@ public class MainActivity extends AppCompatActivity implements AccountFragment.A
     }
 
     private void setupNavigation() {
-        bottomNav.setOnNavigationItemSelectedListener(new BottomNavigationView.OnNavigationItemSelectedListener() {
+        View.OnClickListener tabListener = new View.OnClickListener() {
             @Override
-            public boolean onNavigationItemSelected(@NonNull MenuItem item) {
-                int id = item.getItemId();
-                if (id == R.id.nav_home) {
-                    switchTo(homeFragment);
-                    return true;
-                } else if (id == R.id.nav_spotify) {
-                    switchTo(spotifyFragment);
-                    return true;
-                } else if (id == R.id.nav_playlists) {
-                    switchTo(playlistsFragment);
-                    playlistsFragment.reload();
-                    return true;
-                } else if (id == R.id.nav_history) {
-                    switchTo(historyFragment);
-                    historyFragment.reload();
-                    return true;
-                } else if (id == R.id.nav_account) {
-                    switchTo(accountFragment);
-                    return true;
+            public void onClick(View v) {
+                int id = v.getId();
+                if (id == R.id.nav_tab_equalizer) {
+                    EqualizerDialog.show(MainActivity.this);
+                    return;
                 }
-                return false;
+                selectTab(id);
             }
-        });
+        };
+        tabHome.setOnClickListener(tabListener);
+        tabSpotify.setOnClickListener(tabListener);
+        tabPlaylists.setOnClickListener(tabListener);
+        tabHistory.setOnClickListener(tabListener);
+        tabEqualizer.setOnClickListener(tabListener);
+        tabAccount.setOnClickListener(tabListener);
+    }
+
+    private void selectTab(int tabId) {
+        if (tabId == R.id.nav_tab_home) {
+            switchTo(homeFragment);
+        } else if (tabId == R.id.nav_tab_spotify) {
+            switchTo(spotifyFragment);
+        } else if (tabId == R.id.nav_tab_playlists) {
+            switchTo(playlistsFragment);
+            playlistsFragment.reload();
+        } else if (tabId == R.id.nav_tab_history) {
+            switchTo(historyFragment);
+            historyFragment.reload();
+        } else if (tabId == R.id.nav_tab_account) {
+            switchTo(accountFragment);
+        }
+        updateTabHighlight(tabId);
+    }
+
+    private void updateTabHighlight(int selectedTabId) {
+        int activeColor = ContextCompat.getColor(this, R.color.text_primary);
+        int inactiveColor = ContextCompat.getColor(this, R.color.text_secondary);
+
+        setTabStyle(ivNavHome, tvNavHome, selectedTabId == R.id.nav_tab_home, activeColor, inactiveColor);
+        setTabStyle(ivNavSpotify, tvNavSpotify, selectedTabId == R.id.nav_tab_spotify, activeColor, inactiveColor);
+        setTabStyle(ivNavPlaylists, tvNavPlaylists, selectedTabId == R.id.nav_tab_playlists, activeColor, inactiveColor);
+        setTabStyle(ivNavHistory, tvNavHistory, selectedTabId == R.id.nav_tab_history, activeColor, inactiveColor);
+        setTabStyle(ivNavEqualizer, tvNavEqualizer, false, activeColor, inactiveColor);
+        setTabStyle(ivNavAccount, tvNavAccount, selectedTabId == R.id.nav_tab_account, activeColor, inactiveColor);
+    }
+
+    private void setTabStyle(ImageView icon, TextView label, boolean active, int activeColor, int inactiveColor) {
+        int color = active ? activeColor : inactiveColor;
+        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(color));
+        label.setTextColor(color);
+        label.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
     }
 
     private void switchTo(Fragment target) {

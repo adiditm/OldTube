@@ -342,6 +342,24 @@
                     android:text="@string/rb_audio_en"
                     android:textColor="@color/text_primary" />
             </RadioGroup>
+
+            <CheckBox
+                android:id="@+id/cb_keep_playing_screen_off"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/cb_keep_playing_screen_off"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="32dp"
+                android:layout_marginTop="2dp"
+                android:text="@string/cb_keep_playing_screen_off_desc"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
         </LinearLayout>
 
     </LinearLayout>

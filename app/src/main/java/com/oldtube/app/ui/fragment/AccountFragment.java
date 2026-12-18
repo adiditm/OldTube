@@ -14,6 +14,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -71,6 +73,7 @@ public class AccountFragment extends Fragment {
 
     private RadioGroup rgQuality;
     private RadioGroup rgAudioLang;
+    private CheckBox cbKeepPlayingScreenOff;
 
     private AuthPrefs authPrefs;
     private GoogleAuthManager authManager;
@@ -117,12 +120,14 @@ public class AccountFragment extends Fragment {
 
         rgQuality = view.findViewById(R.id.rg_default_quality);
         rgAudioLang = view.findViewById(R.id.rg_default_audio_lang);
+        cbKeepPlayingScreenOff = view.findViewById(R.id.cb_keep_playing_screen_off);
 
         etClientId.setText(authPrefs.getClientId());
         etClientSecret.setText(authPrefs.getClientSecret());
 
         setupQualityRadio();
         setupAudioLangRadio();
+        setupKeepPlayingCheckbox();
         bindClicks();
         refreshUiState();
     }
@@ -163,6 +168,16 @@ public class AccountFragment extends Fragment {
                 } else {
                     authPrefs.setPreferredAudioLang(AuthPrefs.AUDIO_LANG_ORIGINAL);
                 }
+            }
+        });
+    }
+
+    private void setupKeepPlayingCheckbox() {
+        cbKeepPlayingScreenOff.setChecked(authPrefs.isKeepPlayingScreenOff());
+        cbKeepPlayingScreenOff.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                authPrefs.setKeepPlayingScreenOff(isChecked);
             }
         });
     }
